@@ -6,6 +6,12 @@ extends RefCounted
 #
 #Os atributos são multiplicadores dos valores base do Player (Inspector do
 #main.tscn). O paladino usa tudo em 1.0, ou seja, os valores base.
+#
+#PASSIVA: "passiva" e "passiva_texto" são o que o jogador lê; o efeito vem de
+# protecao ............ parte do dano recebido que é evitada
+# bonus_ataque ........ aumento do dano de ataque
+# bonus_consumiveis ... quanto a carne e a poção rendem a mais
+# desconto_loja ....... redução no preço dos upgrades
 
 const PALADINO = "paladino";
 const ARQUEIRO = "arqueiro";
@@ -15,7 +21,8 @@ const ORDEM = [PALADINO, ARQUEIRO, ARTIFICER];
 const DEFINICOES = {
 	PALADINO: {
 		"nome": "Paladino",
-		"descricao": "Acerta vários inimigos a cada golpe, e a armadura evita 15% do dano.",
+		"descricao": "Luta de perto e acerta vários inimigos a cada golpe.",
+		"passiva": "Armadura", "passiva_texto": "recebe 15% menos dano",
 		"textura": "res://Addons/Tiny Swords/Factions/Knights/Troops/Warrior/Yellow/Warrior_Yellow.png",
 		"hframes": 6, "vframes": 8,
 		"ataque": "espada",
@@ -36,6 +43,8 @@ const DEFINICOES = {
 	ARQUEIRO: {
 		"nome": "Arqueiro",
 		"descricao": "Ataca de longe e é mais rápido, mas aguenta menos dano.",
+		"passiva": "Olho de águia", "passiva_texto": "flechas causam 10% mais dano",
+		"bonus_ataque": 0.1,
 		"textura": "res://Addons/Tiny Swords/Factions/Knights/Troops/Archer/Yellow/Archer_Yellow.png",
 		"hframes": 8, "vframes": 7,
 		"ataque": "arco",
@@ -53,7 +62,9 @@ const DEFINICOES = {
 	},
 	ARTIFICER: {
 		"nome": "Artificer",
-		"descricao": "Golpes rápidos de adaga e um corvo mecânico que ataca de longe sozinho.",
+		"descricao": "Adaga rápida e um corvo mecânico que ataca sozinho.",
+		"passiva": "Engenhoso", "passiva_texto": "carne e poção +30%, upgrades 5% mais baratos",
+		"bonus_consumiveis": 0.3, "desconto_loja": 0.05,
 		#Arte própria, desenhada por tools/gerar_artificer.py
 		"textura": "res://Player/artificer.png",
 		"hframes": 6, "vframes": 8,

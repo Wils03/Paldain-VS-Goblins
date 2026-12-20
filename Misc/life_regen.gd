@@ -14,6 +14,6 @@ func on_body_entered(body: Node2D):
 	if has_meta(SpawnUtils.DROP_IN_AIR): return
 	if body.is_in_group("player"):
 		var player: Player = body
-		player.heal(regen_amout);
+		player.heal(player.consumivel(regen_amout));
 		Sfx.play("meat_pickup");
 		queue_free();

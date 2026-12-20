@@ -7,9 +7,9 @@
 
 [sub_resource type="StyleBoxTexture" id="Papel"]
 content_margin_left = 40.0
-content_margin_top = 44.0
+content_margin_top = 36.0
 content_margin_right = 40.0
-content_margin_bottom = 52.0
+content_margin_bottom = 44.0
 texture = ExtResource("3_papel")
 texture_margin_left = 56.0
 texture_margin_top = 48.0
@@ -26,20 +26,20 @@ script = ExtResource("1_card")
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="Topo" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Moldura" type="Control" parent="VBox/Topo"]
-custom_minimum_size = Vector2(104, 136)
+custom_minimum_size = Vector2(104, 124)
 layout_mode = 2
 
 [node name="Retrato" type="AnimatedSprite2D" parent="VBox/Topo/Moldura"]
 unique_name_in_owner = true
 texture_filter = 1
-position = Vector2(48, 66)
+position = Vector2(48, 58)
 scale = Vector2(1.5, 1.5)
 
 [node name="Dados" type="VBoxContainer" parent="VBox/Topo"]
@@ -69,6 +69,16 @@ theme_override_font_sizes/font_size = 17
 text = "Descrição"
 autowrap_mode = 3
 
+[node name="Passiva" type="Label" parent="VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.42, 0, 0, 1)
+theme_override_font_sizes/font_size = 16
+text = "Passiva"
+vertical_alignment = 1
+autowrap_mode = 3
+
 [node name="LinhaEspecial" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
 theme_override_constants/separation = 10
@@ -92,7 +102,7 @@ autowrap_mode = 3
 
 [node name="Escolher" type="Button" parent="VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 60)
+custom_minimum_size = Vector2(220, 54)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Escolher"

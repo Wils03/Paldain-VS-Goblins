@@ -11,6 +11,7 @@ Paladin VS Goblins é um emocionante jogo que desafia os jogadores a eliminar o 
 - Goblin TNT pegando fogo pode **explodir** e ferir todos em volta, inclusive você.
 - **Casas dos goblins** que soltam inimigos sem parar: destrua-as para frear a horda, mas cuidado com os **reparadores**, que tentam reconstruí-las.
 - **Três personagens:** o paladino luta de perto e tem o ritual sagrado; o arqueiro ataca de longe e tem a chuva de flechas; o Artificer usa adaga, tem um corvo mecânico que ataca sozinho e monta robozinhos.
+- **Passivas:** o paladino recebe 15% menos dano, as flechas do arqueiro causam 10% mais dano e, com o Artificer, carne e poção rendem 30% a mais e os upgrades custam 5% menos (no mínimo 1 de ouro).
 - **Baú em cada fase** com armas, anéis e acessórios: use um de cada tipo e guarde os outros na mochila.
 - **Esquiva:** role para atravessar a horda sem tomar dano. A cada fase os inimigos têm mais vida e dano.
 - Ouro, bifes de cura e bife dourado deixados pelos inimigos.

@@ -37,5 +37,5 @@ func on_body_entered(body: Node2D):
 	if not body.is_in_group("player"): return
 	var shield = body.get_node_or_null("Escudo");
 	if shield:
-		shield.adicionar(escudo);
+		shield.adicionar(body.consumivel(escudo));
 	queue_free();

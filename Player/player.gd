@@ -81,7 +81,7 @@ func aplicar_personagem(id: String):
 	personagem = Personagens.ficha(id);
 	max_health = roundf(max_health * personagem.vida);
 	health = max_health;
-	attack_player = attack_player * personagem.dano;
+	attack_player = attack_player * personagem.dano * (1.0 + personagem.get("bonus_ataque", 0.0));
 	speed *= personagem.velocidade;
 	ritual_damage = roundi(ritual_damage * personagem.dano_especial);
 	ritual_interval *= personagem.recarga_especial;
@@ -386,6 +386,10 @@ func heal(amout: int) -> int:
 	if health > max_health: health = max_health;
 	print("Player regenerou ", amout ," de vida.", health,"/",max_health);
 	return health
+
+#Quanto a carne e a poção rendem para este personagem (passiva do Artificer)
+func consumivel(valor: float) -> float:
+	return roundf(valor * (1.0 + personagem.get("bonus_consumiveis", 0.0)));
 
 func update_ritual(delta, input):
 	# Atualizar temporizador

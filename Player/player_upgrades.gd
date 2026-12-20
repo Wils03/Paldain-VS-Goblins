@@ -65,7 +65,14 @@ func no_maximo(id: String) -> bool:
 	return nivel(id) >= DEFINICOES[id].max;
 
 func preco(id: String) -> int:
-	return preco_inicial + aumento_por_nivel * nivel(id);
+	var cheio = preco_inicial + aumento_por_nivel * nivel(id);
+	return cheio - desconto(cheio);
+
+#Desconto do personagem (passiva do Artificer). Os preços são baixos: sem o
+#mínimo de 1 de ouro, os 5% sumiriam no arredondamento
+func desconto(cheio: int) -> int:
+	var fracao = player.personagem.get("desconto_loja", 0.0);
+	return maxi(roundi(cheio * fracao), 1) if fracao > 0.0 else 0;
 
 #Bônus de um nível, em fração (5% = 0.05)
 func bonus(id: String) -> float:
