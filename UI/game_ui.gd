@@ -34,6 +34,6 @@ func _process(delta):
 	if phase:
 		timer_label.text = phase.tempo_restante_texto()
 		if phase_label:
-			var boss = " - BOSS" if phase.eh_fase_de_boss(GameManager.fase_atual) else ""
+			var boss = " - CHEFE" if phase.eh_fase_de_boss(GameManager.fase_atual) else ""
 			phase_label.text = "Fase %d%s" % [GameManager.fase_atual, boss]
 	

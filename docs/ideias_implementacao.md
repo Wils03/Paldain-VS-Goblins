@@ -259,11 +259,19 @@ Pequenos bugs encontrados durante a recuperação do projeto; vale corrigir ante
 ### Goblin TNT em chamas (feito)
 Queimando (espada ou arco flamejante), tem 20% de chance por segundo de acender as dinamites, o que dá perto de 50% numa queimadura inteira. O círculo vermelho acompanha o goblin por 0,8 s e explode num raio de 110 px: 15 de dano no player e 40 nos inimigos, crescendo com a fase. Se morrer antes, explode onde caiu. Ajustes no nó `Throw Dynamite` do `goblin_tnt.tscn`.
 
-### Chefes
-Proposta: um chefe nas fases 5, 10, 15... (`fases_boss` já existe no `PhaseManager`).
-- **Rei goblin (fase 5):** barra de vida no topo da tela. Alterna golpe em área, chuva de dinamites marcadas no chão e chamado de 4 goblins. Com metade da vida, fica mais rápido.
-- **Regra da fase:** termina quando o chefe morre; os spawners ficam reduzidos durante a luta. Falta decidir o que acontece se os 5 minutos acabarem com ele vivo.
-- **Recompensa:** muito ouro e uma passiva à escolha (junta com os níveis, seção 9).
+### Chefes (feito: Rei goblin)
+`Enimes/rei_goblin.tscn`, chamado pelo `PhaseManager` (grupo "Chefe" no Inspector) nas fases 5, 10, 15... Invasor e chefes herdam de `Enimes/chefe.gd` (barra de vida, seta, aura, prêmio, voltar para perto).
+- **Corpo:** goblin amarelo 2,6x maior, com coroa própria (`Enimes/coroa.png`) e aura dourada. 800 de vida na fase 1 da conta (1440 na fase 5, 2240 na 10).
+- **Golpe em área:** círculo de 150 px marcado por 1,1 s.
+- **Chuva de dinamites:** 9 marcas em volta do player, sempre com vão entre elas; 12 com metade da vida.
+- **Chamado:** 4 goblins da tocha, a cada 18 s e só com até 2 dos anteriores vivos.
+- **Contato:** só fere enquanto persegue. Parado (atacando ou cansado) é a hora de bater.
+- **Metade da vida:** 35% mais rápido e ataca com mais frequência.
+- **Regra da fase:** só termina quando ele morre. Aos 5 minutos ele entra em fúria (mais rápido, dano 1,5x) em vez de acabar a partida. Os inimigos comuns caem para 40% do limite.
+- **Vitória:** os goblins fogem e há 8 s para recolher 12 sacos de ouro (18 sem item a dar) e um equipamento.
+- **Medido com um bot na fase 5 (200 de ouro em upgrades):** luta de 80 a 160 s; paladino toma 170 a 285 de dano sem se curar de propósito, arqueiro em movimento 17 a 110.
+- **Teste:** tecla B pelo editor termina a fase e deixa a próxima como fase de chefe.
+- **Falta:** a passiva à escolha como prêmio (junta com os níveis, seção 9) e chefes diferentes nas fases 10 e 15.
 
 ### Nova habilidade
 Uma segunda habilidade por personagem, com recarga curta (8 a 10 s), na tecla E e num quarto botão no celular.

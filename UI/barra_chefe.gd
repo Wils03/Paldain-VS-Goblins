@@ -1,7 +1,7 @@
 extends Control
 
 #BARRA DE VIDA GRANDE no topo da tela, para inimigos do grupo "chefes"
-#(o invasor e, no futuro, os chefes). Aparece e some sozinha.
+#(o invasor e os chefes). Aparece e some sozinha.
 
 const TAMANHO = Vector2(360, 22);
 const COR = Color(0.82, 0.13, 0.1);
@@ -11,7 +11,7 @@ var mostrada: float = 1.0;
 var atual: Node = null;
 
 func _process(delta):
-	var chefe = get_tree().get_first_node_in_group(Invasor.GRUPO_CHEFES);
+	var chefe = get_tree().get_first_node_in_group(Chefe.GRUPO_CHEFES);
 	if chefe != atual:
 		atual = chefe;
 		mostrada = 1.0;

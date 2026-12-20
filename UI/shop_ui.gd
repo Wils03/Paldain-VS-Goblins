@@ -36,6 +36,8 @@ func abrir(fase: int, tempo_loja: float):
 	subtitle.text = "Equipe o %s para a fase %d" % [ficha.nome.to_lower(), fase + 1];
 	var fases = get_tree().get_first_node_in_group(PhaseManager.GROUP);
 	if fases:
+		if fases.eh_fase_de_boss(fase + 1):
+			subtitle.text = "Fase %d: CHEFE! Equipe o %s" % [fase + 1, ficha.nome.to_lower()];
 		subtitle.text += " (inimigos: +%d%% vida, +%d%% dano)" % [
 			roundi((fases.fator_vida(fase + 1) - 1.0) * 100.0), roundi((fases.fator_dano(fase + 1) - 1.0) * 100.0)];
 	mostrar_personagem(ficha);
