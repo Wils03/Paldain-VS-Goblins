@@ -41,6 +41,10 @@ func _initialize():
 	save("invader_alert", invader_alert(), 0.8)
 	save("invader_charge", invader_charge(), 0.7)
 	save("invader_death", invader_death(), 0.9)
+	save("boss_alert", boss_alert(), 0.85)
+	save("boss_slam", boss_slam(), 0.9)
+	save("boss_call", boss_call(), 0.75)
+	save("boss_death", boss_death(), 0.95)
 	quit()
 
 #region SÍNTESE BÁSICA
@@ -339,6 +343,37 @@ func invader_death() -> PackedFloat32Array:
 	var urro = envelope(lowpass(tone(0.8, 240.0, 48.0, "square", 18.0, 0.1), 2400.0, 400.0), 0.01, 1.2)
 	var queda = mix(envelope(tone(0.35, 90.0, 35.0, "triangle"), 0.001, 1.8), gain(envelope(lowpass(noise(0.3), 900.0, 150.0), 0.001, 2.0), 0.7))
 	return mix(urro, queda, 0.6)
+
+func boss_alert() -> PackedFloat32Array:
+	# Tambores e trompas em três notas que sobem
+	var b = buffer(0.1)
+	var notas = [73.0, 87.0, 110.0]
+	for k in 3:
+		var dura = 0.4 if k < 2 else 1.1
+		var trompa = mix(tone(dura, notas[k], notas[k] * 0.98, "square", 5.0, 0.02), gain(tone(dura, notas[k] * 1.5, notas[k] * 1.48, "square"), 0.6))
+		b = mix(b, envelope(lowpass(trompa, 1800.0, 600.0), 0.03, 1.0), k * 0.4)
+		b = mix(b, gain(envelope(tone(0.3, 110.0, 40.0, "triangle"), 0.001, 2.0), 1.2), k * 0.4)
+	return b
+
+func boss_slam() -> PackedFloat32Array:
+	# Pancada no chão com estilhaços
+	var baque = envelope(tone(0.5, 130.0, 28.0, "triangle"), 0.001, 1.6)
+	return mix(baque, gain(envelope(lowpass(noise(0.45), 3200.0, 150.0), 0.001, 1.8), 0.8))
+
+func boss_call() -> PackedFloat32Array:
+	# Urro que sobe e desce
+	var sobe = envelope(lowpass(tone(0.35, 90.0, 210.0, "square", 24.0, 0.1), 900.0, 2400.0), 0.05, 0.5)
+	var desce = envelope(lowpass(tone(0.55, 210.0, 85.0, "square", 20.0, 0.12), 2400.0, 500.0), 0.01, 1.1)
+	return mix(sobe, desce, 0.3)
+
+func boss_death() -> PackedFloat32Array:
+	# Urro longo, a queda e um acorde de vitória
+	var b = envelope(lowpass(tone(1.0, 260.0, 40.0, "square", 16.0, 0.12), 2600.0, 350.0), 0.01, 1.0)
+	b = mix(b, boss_slam(), 0.8)
+	var acorde = [262.0, 330.0, 392.0, 523.0]
+	for k in 4:
+		b = mix(b, gain(envelope(tone(0.7 - k * 0.08, acorde[k], acorde[k], "square"), 0.005, 1.4), 0.3), 1.2 + k * 0.09)
+	return b
 
 func ui_confirm() -> PackedFloat32Array:
 	var a = envelope(tone(0.07, 660.0, 660.0, "square"), 0.002, 0.6)

@@ -1,19 +1,18 @@
 extends Control
 
-#AVISOS da partida: setas que apontam para o baú e o invasor fora da tela e a
+#AVISOS da partida: setas que apontam para o baú, o invasor e o chefe fora da tela e a
 #faixa com o nome e o efeito do item (ou "Um baú apareceu!").
 
 const TEXTURA_BAU = preload("res://Misc/bau.png");
 const QUADRO_BAU = Rect2(0, 0, 64, 64);
-const TEXTURA_INVASOR = preload("res://Addons/Tiny Swords/Factions/Goblins/Troops/Torch/Red/Torch_Red.png");
-const QUADRO_INVASOR = Rect2(50, 46, 92, 92);
+#Primeiro quadro da folha do goblin (invasor e chefes)
+const QUADRO_GOBLIN = Rect2(50, 46, 92, 92);
 #Quanto a seta fica longe de cada borda da tela
 const MARGEM_LADOS = 60.0;
 const MARGEM_CIMA = 125.0;
 const DURACAO = 4.0;
 const COR = Color(1.0, 0.84, 0.31);
-const COR_INVASOR = Color(1.0, 0.25, 0.18);
-#A faixa desce quando a barra de vida do invasor está na tela
+#A faixa desce quando a barra de vida do invasor ou do chefe está na tela
 const FAIXA_Y = 116.0;
 const FAIXA_Y_COM_BARRA = 148.0;
 
@@ -40,11 +39,17 @@ func avisar(novo_titulo: String, novo_texto: String, imagem: Texture2D):
 func avisar_bau():
 	avisar("Um baú apareceu!", "Siga a seta para encontrar", recorte(TEXTURA_BAU, QUADRO_BAU));
 
-func avisar_invasor():
-	avisar("Um invasor se aproxima!", "Esquive quando ele marcar o chão", recorte(TEXTURA_INVASOR, QUADRO_INVASOR));
+func avisar_chefe(chefe: Chefe):
+	avisar(chefe.aviso_chegada, chefe.aviso_dica, retrato(chefe));
 
-func avisar_invasor_derrotado():
-	avisar("Invasor derrotado!", "Recolha o prêmio", recorte(TEXTURA_INVASOR, QUADRO_INVASOR));
+func avisar_chefe_derrotado(chefe: Chefe):
+	avisar(chefe.aviso_derrota, "Recolha o prêmio", retrato(chefe));
+
+func avisar_furia(chefe: Chefe):
+	avisar("O tempo acabou: fúria!", "Ele está mais rápido e mais forte", retrato(chefe));
+
+func retrato(chefe: Chefe) -> AtlasTexture:
+	return recorte(chefe.folha_do_retrato, QUADRO_GOBLIN);
 
 func recorte(textura: Texture2D, quadro: Rect2) -> AtlasTexture:
 	var imagem = AtlasTexture.new();
@@ -56,7 +61,7 @@ func _process(delta):
 	tempo += delta;
 	tempo_faixa -= delta;
 	faixa.visible = tempo_faixa > 0.0;
-	faixa.position.y = FAIXA_Y_COM_BARRA if get_tree().get_first_node_in_group(Invasor.GRUPO_CHEFES) else FAIXA_Y;
+	faixa.position.y = FAIXA_Y_COM_BARRA if get_tree().get_first_node_in_group(Chefe.GRUPO_CHEFES) else FAIXA_Y;
 	faixa.modulate.a = clampf(tempo_faixa / 0.4, 0.0, 1.0);
 	queue_redraw();
 
@@ -64,9 +69,9 @@ func _draw():
 	var bau = get_tree().get_first_node_in_group(Bau.GRUPO);
 	if bau and not bau.aberto:
 		desenhar_seta(bau.global_position + Vector2(0, -20), TEXTURA_BAU, QUADRO_BAU, COR);
-	var invasor = get_tree().get_first_node_in_group(Invasor.GRUPO_CHEFES);
-	if invasor:
-		desenhar_seta(invasor.global_position, TEXTURA_INVASOR, QUADRO_INVASOR, COR_INVASOR);
+	var chefe = get_tree().get_first_node_in_group(Chefe.GRUPO_CHEFES);
+	if chefe:
+		desenhar_seta(chefe.global_position, chefe.folha_do_retrato, QUADRO_GOBLIN, chefe.cor_do_aviso);
 
 #Seta na borda da tela, só enquanto o alvo está fora dela
 func desenhar_seta(no_mundo: Vector2, textura: Texture2D, quadro: Rect2, cor: Color):

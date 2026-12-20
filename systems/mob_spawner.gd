@@ -18,6 +18,8 @@ extends Node2D
 #se passarem de 100%, a reserva ao redor do player tem prioridade.
 @export_range(0, 100, 5, "suffix:%") var porcentagem_casas: int = 50;
 
+#Durante a luta com o chefe o PhaseManager reduz o limite (100 = normal)
+var porcentagem_do_limite: int = 100;
 var mobs_per_minute: float = 20.0;
 
 @onready var path_follow_2d: PathFollow2D = $Path2D/PathFollow2D
@@ -47,7 +49,7 @@ func _process(delta):
 	var fase = fase_atual();
 	if not fase: return
 	var vivos = contar_vivos_por_tipo();
-	if total_vivos(vivos) >= fase.limite_total(): return
+	if total_vivos(vivos) >= limite_atual(): return
 
 	#Escolher um tipo que ainda tem vaga na cota da fase
 	var scene = pegar_mob(fase, vivos);
@@ -78,7 +80,7 @@ func fase_atual() -> SpawnFase:
 #Máximo de criaturas vivas do spawner no tempo atual
 func limite_atual() -> int:
 	var fase = fase_atual();
-	return fase.limite_total() if fase else 0;
+	return ceili(fase.limite_total() * porcentagem_do_limite / 100.0) if fase else 0;
 
 #Caminho da cena -> quantidade viva (spawner + casas)
 func contar_vivos_por_tipo() -> Dictionary:
@@ -101,7 +103,7 @@ func casa_pode_soltar(scene: PackedScene) -> bool:
 	var fase = fase_atual();
 	if not fase: return false
 	var vivos = contar_vivos_por_tipo();
-	if total_vivos(vivos) >= fase.limite_total(): return false
+	if total_vivos(vivos) >= limite_atual(): return false
 	var cota = fase.cotas.get(scene, 0);
 	if cota - vivos.get(scene.resource_path, 0) <= 0: return false
 	return contar_vivos_da_origem(scene, Enemy.ORIGEM_CASA) < cota_das_casas(cota);

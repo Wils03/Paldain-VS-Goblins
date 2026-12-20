@@ -11,8 +11,6 @@ const GROUP = "phase_manager";
 @export var duracao_fase: float = 180.0;
 #Duração máxima de uma fase de boss (segundos)
 @export var duracao_fase_boss: float = 300.0;
-#Números das fases de boss (ex.: [5, 10]). O boss em si ainda não existe.
-@export var fases_boss: Array[int] = [];
 #Tempo para comprar na loja entre as fases (segundos)
 @export_range(30, 60, 5, "suffix:s") var tempo_loja: float = 45.0;
 @export var shop_scene: PackedScene;
@@ -32,12 +30,28 @@ const GROUP = "phase_manager";
 #Segundos desde o começo da fase em que ele pode aparecer
 @export var invasor_a_partir_de: float = 40.0;
 @export var invasor_ate: float = 120.0;
+
+@export_category("Chefe")
+#Chefe das fases múltiplas de "chefe_a_cada" (vazio = sem chefes)
+@export var chefe_scene: PackedScene = preload("res://Enimes/rei_goblin.tscn");
+@export var chefe_a_cada: int = 5;
+#Segundos desde o começo da fase até ele aparecer
+@export var chefe_chega_em: float = 6.0;
+#Quanto do limite normal de inimigos continua valendo durante a luta
+@export_range(0, 100, 5, "suffix:%") var inimigos_com_chefe: int = 40;
+#Depois da vitória, segundos para recolher o prêmio antes da loja
+@export var tempo_do_premio: float = 8.0;
+
 #Se não achou lugar, tenta de novo depois deste tempo
 const NOVA_TENTATIVA = 3.0;
 
 var tempo_restante: float = 0.0;
 #Quando o invasor desta fase aparece (INF = não aparece)
 var momento_invasor: float = INF;
+#Chefe desta fase; a fase só termina depois de ele cair
+var chefe: Chefe = null;
+var chefe_caiu: bool = false;
+var momento_chefe: float = 0.0;
 var player_inicio: Vector2;
 #Lugares aonde dá para chegar andando (calculado uma vez, para sortear o baú)
 var pontos_do_bau: Dictionary = {};
@@ -47,6 +61,7 @@ func _ready():
 	add_to_group(GROUP);
 	tempo_restante = duracao_da_fase(GameManager.fase_atual);
 	sortear_invasor();
+	preparar_chefe();
 	var player = get_tree().current_scene.get_node_or_null("Player");
 	if player: player_inicio = player.global_position;
 	#A física só conhece as colisões do mapa depois dos primeiros quadros
@@ -82,26 +97,80 @@ func sortear_invasor():
 
 func chamar_invasor():
 	momento_invasor = INF;
-	#No máximo um por vez
-	if get_tree().get_first_node_in_group(Invasor.GRUPO_CHEFES): return
-	var mundo = get_tree().current_scene;
-	if not mundo is Node2D: return
-	var invasor = invasor_scene.instantiate();
-	var ponto = invasor.sortear_lugar(mundo, pontos_andaveis().keys());
-	if ponto == Vector2.INF:
-		invasor.free();
+	#No máximo um por vez, e nunca junto do chefe
+	if eh_fase_de_boss(GameManager.fase_atual): return
+	if get_tree().get_first_node_in_group(Chefe.GRUPO_CHEFES): return
+	if not trazer(invasor_scene, "invader_alert"):
 		momento_invasor = tempo_da_fase() + NOVA_TENTATIVA;
-		return
-	invasor.position = ponto;
-	mundo.add_child(invasor);
-	Sfx.play("invader_alert");
-	get_tree().call_group("avisos", "avisar_invasor");
+
+#Cria o invasor ou o chefe fora da tela, com som e aviso. null = não achou lugar
+func trazer(cena: PackedScene, som: String) -> Chefe:
+	var mundo = get_tree().current_scene;
+	if not mundo is Node2D: return null
+	var inimigo: Chefe = cena.instantiate();
+	var ponto = inimigo.sortear_lugar(mundo, pontos_andaveis().keys());
+	if ponto == Vector2.INF:
+		inimigo.free();
+		return null
+	inimigo.position = ponto;
+	mundo.add_child(inimigo);
+	Sfx.play(som);
+	get_tree().call_group("avisos", "avisar_chefe", inimigo);
+	return inimigo;
 
 #Ficou preso longe do player: reaparece perto, fora da tela
-func aproximar_invasor(invasor: Invasor):
-	var ponto = invasor.sortear_lugar(get_tree().current_scene, pontos_andaveis().keys());
+func aproximar_chefe(inimigo: Chefe):
+	var ponto = inimigo.sortear_lugar(get_tree().current_scene, pontos_andaveis().keys());
 	if ponto != Vector2.INF:
-		invasor.global_position = ponto;
+		inimigo.global_position = ponto;
+
+#region CHEFE
+#No começo de cada fase: menos inimigos comuns durante a luta
+func preparar_chefe():
+	chefe = null;
+	chefe_caiu = false;
+	momento_chefe = chefe_chega_em;
+	limitar_inimigos(inimigos_com_chefe if eh_fase_de_boss(GameManager.fase_atual) else 100);
+
+func limitar_inimigos(porcentagem: int):
+	var spawner = get_tree().get_first_node_in_group(MobSpawner.GROUP);
+	if spawner: spawner.porcentagem_do_limite = porcentagem;
+
+#A fase do chefe não termina pelo relógio: no zero, ele entra em fúria
+func cuidar_do_chefe():
+	tempo_restante = maxf(tempo_restante, 0.0);
+	if chefe == null:
+		if tempo_da_fase() >= momento_chefe:
+			chefe = trazer(chefe_scene, "boss_alert");
+			momento_chefe = tempo_da_fase() + NOVA_TENTATIVA;
+	elif tempo_restante <= 0.0 and is_instance_valid(chefe):
+		chefe.enfurecer();
+
+#Avisado por todo inimigo grande que morre (o invasor não encerra a fase)
+func chefe_derrotado(quem: Chefe):
+	if quem != chefe or chefe_caiu: return
+	chefe_caiu = true;
+	tempo_restante = tempo_do_premio;
+	limitar_inimigos(0);
+	expulsar_goblins(quem);
+
+#Sem o rei, os outros fogem: somem aos poucos, sem ferir e sem contar como abate
+func expulsar_goblins(rei: Chefe):
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy == rei or enemy.is_queued_for_deletion(): continue
+		enemy.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED);
+		#O goblin fica parado, mas o sumiço continua
+		var tween = enemy.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS);
+		tween.tween_property(enemy, "modulate:a", 0.0, 0.6);
+		tween.tween_callback(enemy.queue_free);
+	remover_dinamites();
+
+func remover_dinamites():
+	for node in get_tree().current_scene.get_children():
+		var script = node.get_script();
+		if script and script.resource_path.ends_with("dynamite.gd"):
+			node.queue_free();
+#endregion
 
 #Segundos desde o começo da fase
 func tempo_da_fase() -> float:
@@ -110,13 +179,17 @@ func tempo_da_fase() -> float:
 func _process(delta):
 	if GameManager.is_game_over or GameManager.na_loja: return
 	tempo_restante -= delta;
-	if tempo_da_fase() >= momento_invasor:
+	if eh_fase_de_boss(GameManager.fase_atual) and not chefe_caiu:
+		cuidar_do_chefe();
+		return
+	if not chefe_caiu and tempo_da_fase() >= momento_invasor:
 		chamar_invasor();
 	if tempo_restante <= 0.0:
 		terminar_fase();
 
 #ATALHOS DE TESTE (só rodando pelo editor; não existem no executável exportado)
 #N = termina a fase agora e abre a loja | G = +50 de ouro | V = chama o invasor
+#B = termina a fase e deixa a próxima como fase de chefe
 #(F9/F10 não: o editor usa essas teclas no depurador e congela o jogo)
 func _unhandled_input(event):
 	if not OS.is_debug_build(): return
@@ -128,6 +201,10 @@ func _unhandled_input(event):
 		KEY_V:
 			if not GameManager.na_loja and not GameManager.is_game_over:
 				chamar_invasor();
+		KEY_B:
+			if not GameManager.na_loja and not GameManager.is_game_over and chefe_a_cada > 0:
+				GameManager.fase_atual = (GameManager.fase_atual / chefe_a_cada + 1) * chefe_a_cada - 1;
+				terminar_fase();
 		KEY_G:
 			GameManager.gold_counter += 50;
 			Sfx.play("gold_pickup");
@@ -139,10 +216,10 @@ func fator_dano(fase: int = GameManager.fase_atual) -> float:
 	return 1.0 + (fase - 1) * dano_por_fase / 100.0;
 
 func duracao_da_fase(fase: int) -> float:
-	return duracao_fase_boss if fase in fases_boss else duracao_fase;
+	return duracao_fase_boss if eh_fase_de_boss(fase) else duracao_fase;
 
 func eh_fase_de_boss(fase: int) -> bool:
-	return fase in fases_boss;
+	return chefe_scene != null and chefe_a_cada > 0 and fase % chefe_a_cada == 0;
 
 #Texto do tempo que falta na fase, ex.: "02:13"
 func tempo_restante_texto() -> String:
@@ -165,15 +242,10 @@ func limpar_mapa():
 	for projetil in get_tree().get_nodes_in_group("projeteis"):
 		projetil.queue_free();
 	recolher_equipamentos();
+	remover_dinamites();
 	for node in scene.get_children():
-		var script = node.get_script();
-		if not script: continue
-		var path = script.resource_path;
-		#Dinamites no ar
-		if path.ends_with("dynamite.gd"):
-			node.queue_free();
 		#Ouro no chão (moedas e sacos) é recolhido automaticamente, pelo valor de cada um
-		elif "gold_amout" in node:
+		if "gold_amout" in node:
 			GameManager.gold_counter += ouro_com_bonus(int(node.gold_amout));
 			node.queue_free();
 
@@ -219,6 +291,7 @@ func comecar_proxima_fase():
 	tempo_restante = duracao_da_fase(GameManager.fase_atual);
 	get_tree().paused = false;
 	sortear_invasor();
+	preparar_chefe();
 	#O clique no botão da loja não deve virar um ataque
 	Input.action_release("attack_1");
 	criar_bau();

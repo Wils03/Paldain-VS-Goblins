@@ -7,6 +7,7 @@ Paladin VS Goblins é um emocionante jogo que desafia os jogadores a eliminar o 
 - Hordas que crescem com o tempo, em ondas.
 - Goblins com tocha, goblins TNT que arremessam dinamite à distância, pawns e ovelhas.
 - **Invasor:** a partir da fase 2, um goblin gigante e avermelhado pode aparecer a qualquer momento. Esquive da investida marcada no chão e derrote-o para ganhar ouro e um equipamento.
+- **Chefe:** nas fases 5, 10, 15... o Rei goblin chega. Saia dos círculos vermelhos, bata quando ele parar e derrote-o para terminar a fase. Se passarem 5 minutos, ele entra em fúria.
 - Goblin TNT pegando fogo pode **explodir** e ferir todos em volta, inclusive você.
 - **Casas dos goblins** que soltam inimigos sem parar: destrua-as para frear a horda, mas cuidado com os **reparadores**, que tentam reconstruí-las.
 - **Dois personagens:** o paladino luta de perto e tem o ritual sagrado; o arqueiro ataca de longe e tem a chuva de flechas.
