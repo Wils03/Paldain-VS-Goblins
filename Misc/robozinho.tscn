@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Misc/robozinho.gd" id="1_robo"]
+[ext_resource type="Texture2D" path="res://Misc/robozinho.png" id="2_folha"]
+[ext_resource type="PackedScene" path="res://Misc/disparo_robo.tscn" id="3_tiro"]
+
+[sub_resource type="CircleShape2D" id="Circulo"]
+radius = 9.0
+
+[node name="Robozinho" type="CharacterBody2D"]
+collision_layer = 0
+motion_mode = 1
+script = ExtResource("1_robo")
+disparo_scene = ExtResource("3_tiro")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.88, 0.88)
+texture = ExtResource("2_folha")
+offset = Vector2(0, -22)
+hframes = 6
+frame = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Circulo")

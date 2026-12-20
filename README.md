@@ -65,6 +65,7 @@ No menu principal (botão **Volume**) ou na pausa (**ESC**) é possível ajustar
 ### Arte
 - **[Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords)** — por **Pixel Frog**. Personagens (paladino, goblins com tocha, goblins TNT, pawns, ovelhas), construções, terreno, árvores, pedras na água, recursos (ouro, bife), efeitos (explosão, fogo, caveira) e elementos de interface (botões, banners, fitas). Pacotes usados: *Tiny Swords (Update 010)*; o *Tiny Swords (Free Pack)* foi consultado como referência.
   Consulte a página do pacote para os termos de uso: o pacote pode ser usado em projetos, mas os arquivos de arte em si não devem ser revendidos ou redistribuídos como pacote de assets.
+- **Artificer, corvo mecânico, robozinhos e coroa do Rei goblin** — arte própria do projeto, desenhada para combinar com o Tiny Swords (`tools/gerar_artificer.py`).
 - **[Particle Pack](https://kenney.nl/assets/particle-pack)** — por **Kenney** (kenney.nl). Licença **CC0** (domínio público). Texturas `circle_03`, `light_02` e `magic_02`, usadas no efeito do ritual sagrado.
 
 ### Música

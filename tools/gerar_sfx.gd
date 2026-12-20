@@ -45,6 +45,9 @@ func _initialize():
 	save("boss_slam", boss_slam(), 0.9)
 	save("boss_call", boss_call(), 0.75)
 	save("boss_death", boss_death(), 0.95)
+	save("crow_peck", crow_peck(), 0.5)
+	save("robot_build", robot_build(), 0.6)
+	save("robot_shot", robot_shot(), 0.45)
 	quit()
 
 #region SÍNTESE BÁSICA
@@ -374,6 +377,23 @@ func boss_death() -> PackedFloat32Array:
 	for k in 4:
 		b = mix(b, gain(envelope(tone(0.7 - k * 0.08, acorde[k], acorde[k], "square"), 0.005, 1.4), 0.3), 1.2 + k * 0.09)
 	return b
+
+func crow_peck() -> PackedFloat32Array:
+	# Grasnado metálico curto e a bicada
+	var grasnado = envelope(lowpass(tone(0.12, 720.0, 430.0, "square", 60.0, 0.12), 3200.0, 1800.0), 0.004, 1.2)
+	return mix(grasnado, gain(envelope(tone(0.05, 1900.0, 900.0, "triangle"), 0.001, 2.0), 0.8), 0.07)
+
+func robot_build() -> PackedFloat32Array:
+	# Catraca apertando parafusos e o bipe de ligado
+	var b = buffer(0.1)
+	for k in 5:
+		b = mix(b, envelope(highpass(noise(0.04), 1500.0), 0.001, 2.0), k * 0.07)
+		b = mix(b, gain(envelope(tone(0.05, 320.0 + k * 50.0, 240.0, "square"), 0.001, 2.0), 0.5), k * 0.07)
+	b = mix(b, gain(envelope(tone(0.09, 880.0, 880.0, "square"), 0.002, 0.8), 0.6), 0.42)
+	return mix(b, gain(envelope(tone(0.2, 1320.0, 1320.0, "square"), 0.002, 1.4), 0.6), 0.52)
+
+func robot_shot() -> PackedFloat32Array:
+	return mix(envelope(tone(0.12, 980.0, 260.0, "square"), 0.001, 1.8), gain(envelope(highpass(noise(0.05), 1200.0), 0.001, 2.0), 0.4))
 
 func ui_confirm() -> PackedFloat32Array:
 	var a = envelope(tone(0.07, 660.0, 660.0, "square"), 0.002, 0.6)

@@ -35,10 +35,10 @@ func adicionar_barra(atributo: String, valor: int):
 	label.add_theme_font_size_override("font_size", 17);
 	barras.add_child(label);
 	var pontos = HBoxContainer.new();
-	pontos.add_theme_constant_override("separation", 4);
+	pontos.add_theme_constant_override("separation", 3);
 	for i in 5:
 		var ponto = ColorRect.new();
-		ponto.custom_minimum_size = Vector2(18, 12);
+		ponto.custom_minimum_size = Vector2(13, 12);
 		ponto.size_flags_vertical = Control.SIZE_SHRINK_CENTER;
 		ponto.color = COR_CHEIA if i < valor else COR_VAZIA;
 		pontos.add_child(ponto);
