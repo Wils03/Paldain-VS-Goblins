@@ -91,7 +91,8 @@ func _physics_process(delta):
 
 func move(direction: Vector2):
 	var steering = (direction + enemy.get_separation()).limit_length(1.0);
-	enemy.move_with_detour(steering * speed * 100.0, get_physics_process_delta_time());
+	var delta = get_physics_process_delta_time();
+	enemy.move_with_detour(steering * enemy.velocidade_atual(speed, delta) * 100.0, delta);
 	sprite.play("Run");
 
 func start_throw():

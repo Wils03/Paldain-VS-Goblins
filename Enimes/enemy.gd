@@ -2,6 +2,8 @@ class_name Enemy
 extends CharacterBody2D
 
 @export var attack_enemy: int = 1;
+#Dano por segundo do fogo que o golpe põe no player (0 = não queima)
+@export var fogo_no_golpe: int = 0;
 @export_category("Life")
 @export var health: float = 10.0
 @export var death_prefab: PackedScene
@@ -13,7 +15,7 @@ signal queimou;
 @export_category("Drops")
 @export var drop_chance: float = 0.5;
 #Drops extras, cada um sorteado à parte com a sua chance
-#(ex.: nos goblins, poção de escudo 10% e bife dourado 10%)
+#(ex.: nos goblins, poção de escudo 10% e bife dourado 2%)
 @export var drops_extras: Array[PackedScene];
 @export var chances_extras: Array[float];
 
@@ -76,6 +78,25 @@ static func rebuild_grid(tree: SceneTree):
 		var key = Vector2i((other.global_position / GRID_CELL).floor());
 		if not grid.has(key): grid[key] = [];
 		grid[key].append(other);
+
+#LENTIDÃO (óleo do Artificer): vale enquanto for renovada
+var fator_velocidade: float = 1.0;
+var tempo_lento: float = 0.0;
+
+func desacelerar(fator: float, segundos: float):
+	fator_velocidade = fator;
+	tempo_lento = segundos;
+
+#Velocidade de agora; chamada pelos comportamentos uma vez por quadro de física
+func velocidade_atual(normal: float, delta: float) -> float:
+	if tempo_lento > 0.0:
+		tempo_lento -= delta;
+		return normal * fator_velocidade;
+	return normal;
+
+#Chefes não ficam atordoados (sobrescrevem esta função)
+func atordoar(segundos: float):
+	Atordoado.aplicar(self, segundos);
 
 #Direção (não normalizada) para se afastar dos vizinhos e do player
 func get_separation() -> Vector2:

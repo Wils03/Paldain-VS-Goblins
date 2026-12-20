@@ -1,8 +1,9 @@
 class_name Queimadura
 extends Node2D
 
-#FOGO num inimigo (arma flamejante): tira dano uma vez por segundo.
-#Um novo golpe renova o tempo em vez de somar outra queimadura.
+#FOGO num inimigo (arma flamejante, óleo) ou no player (golpes dos goblins):
+#tira dano uma vez por segundo. Um novo golpe renova o tempo em vez de somar
+#outra queimadura, e vale o fogo mais forte.
 
 const NOME = "Queimadura";
 const DURACAO = 3;
@@ -14,6 +15,13 @@ var golpes_restantes: int = DURACAO;
 var ate_o_proximo: float = 1.0;
 var tempo: float = 0.0;
 
+#A esquiva apaga o fogo do player
+static func apagar(corpo: Node2D):
+	var fogo = corpo.get_node_or_null(NOME);
+	if fogo:
+		fogo.name = "QueimaduraApagada";
+		fogo.queue_free();
+
 static func aplicar(enemy: Node2D, dano_por_segundo: float):
 	if dano_por_segundo <= 0.0 or enemy.is_queued_for_deletion(): return
 	var fogo = enemy.get_node_or_null(NOME);
@@ -21,7 +29,7 @@ static func aplicar(enemy: Node2D, dano_por_segundo: float):
 		fogo = Queimadura.new();
 		fogo.name = NOME;
 		enemy.add_child(fogo);
-	fogo.dano = maxi(roundi(dano_por_segundo), 1);
+	fogo.dano = maxi(roundi(dano_por_segundo), fogo.dano);
 	fogo.golpes_restantes = DURACAO;
 
 func _process(delta):
@@ -33,7 +41,7 @@ func _process(delta):
 	golpes_restantes -= 1;
 	var enemy = get_parent();
 	enemy.damage(dano);
-	if not enemy.is_queued_for_deletion():
+	if enemy is Enemy and not enemy.is_queued_for_deletion():
 		enemy.queimou.emit();
 	if golpes_restantes <= 0:
 		#Solta o nome: um golpe neste mesmo quadro cria um fogo novo

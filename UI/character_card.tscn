@@ -86,7 +86,7 @@ theme_override_constants/separation = 10
 [node name="IconeEspecial" type="TextureRect" parent="VBox/LinhaEspecial"]
 unique_name_in_owner = true
 texture_filter = 1
-custom_minimum_size = Vector2(44, 44)
+custom_minimum_size = Vector2(42, 42)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
@@ -98,6 +98,27 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 text = "Especial"
+autowrap_mode = 3
+
+[node name="LinhaHabilidade" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="IconeHabilidade" type="TextureRect" parent="VBox/LinhaHabilidade"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Habilidade" type="Label" parent="VBox/LinhaHabilidade"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Habilidade"
 autowrap_mode = 3
 
 [node name="Escolher" type="Button" parent="VBox"]

@@ -45,13 +45,14 @@ func _physics_process(delta):
 			separation += input_vector * outward;
 
 	var steering = (chase + separation).limit_length(1.0);
+	var rapidez = enemy.velocidade_atual(speed, delta) * 100.0;
 	if touching:
 		#Encostado no player: só se ajusta ao lado dos vizinhos, sem desvio
-		enemy.velocity = steering * speed * 100.0
+		enemy.velocity = steering * rapidez;
 		enemy.move_and_slide();
 	else:
 		#Perseguindo: contorna casas, árvores e paredes se travar
-		enemy.move_with_detour(steering * speed * 100.0, delta);
+		enemy.move_with_detour(steering * rapidez, delta);
 	rotate_animation();
 
 #ATACAR quando encostado no player, CORRER quando persegue

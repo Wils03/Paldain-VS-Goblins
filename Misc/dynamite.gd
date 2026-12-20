@@ -11,6 +11,8 @@ extends Node2D
 #Goblin TNT em chamas: a bomba vai com ele e também fere os inimigos em volta
 var portador: Enemy = null;
 var dano_nos_inimigos: int = 0;
+#Dano por segundo do fogo que a explosão põe no player
+var fogo_no_player: float = 1.0;
 #Raio para o qual o desenho da explosão foi feito
 const RAIO_DO_SPRITE = 70.0;
 
@@ -70,6 +72,7 @@ func explode():
 	if player and is_instance_valid(player):
 		if player.global_position.distance_to(global_position) <= explosion_radius:
 			player.damage(damage_amout);
+			player.incendiar(fogo_no_player);
 
 func ferir_inimigos():
 	for enemy in get_tree().get_nodes_in_group("enemies"):

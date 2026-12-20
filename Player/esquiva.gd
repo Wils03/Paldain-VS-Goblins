@@ -38,17 +38,40 @@ func comecar():
 	player.is_attacking = false;
 	player.attack_cooldown = 0.0;
 	sprite.rotation = 0.0;
-	player.animation_player.play(animacao_da_rolagem());
+	#Rolar no chão apaga o fogo
+	Queimadura.apagar(player);
+	if player.personagem.has("folha_rolagem"):
+		usar_folha_de_rolagem();
+	else:
+		player.animation_player.play(animacao_da_rolagem());
 	if absf(direcao.x) > 0.1:
 		sprite.flip_h = direcao.x < 0;
 	Sfx.play("dodge");
 
-#Quem tem cambalhota desenhada rola de costas para cima e de frente para baixo
-func rolagem_propria() -> bool:
-	return player.personagem.get("rolagem_propria", false);
+#FOLHA DE ROLAGEM (paladino e arqueiro): troca a folha do sprite só durante a
+#cambalhota. Linhas: 0 de lado, 1 de frente (para baixo), 2 de costas (para cima)
+const QUADROS = 6;
+const LINHAS = {"Dodge_side": 0, "Dodge_down": 1, "Dodge_up": 2};
+var com_folha: bool = false;
 
+func usar_folha_de_rolagem():
+	com_folha = true;
+	player.animation_player.stop(true);
+	trocar_folha(player.personagem.folha_rolagem, QUADROS, LINHAS.size());
+	mostrar_quadro();
+
+func trocar_folha(caminho: String, colunas: int, linhas: int):
+	sprite.frame = 0;
+	sprite.texture = load(caminho);
+	sprite.hframes = colunas;
+	sprite.vframes = linhas;
+
+func mostrar_quadro():
+	var quadro = clampi(int((1.0 - tempo_restante / duracao) * QUADROS), 0, QUADROS - 1);
+	sprite.frame_coords = Vector2i(quadro, LINHAS[animacao_da_rolagem()]);
+
+#Rola de costas para cima e de frente para baixo
 func animacao_da_rolagem() -> String:
-	if not rolagem_propria(): return "Run"
 	if absf(direcao.y) > absf(direcao.x):
 		return "Dodge_up" if direcao.y < 0.0 else "Dodge_down";
 	return "Dodge_side";
@@ -65,8 +88,8 @@ func _physics_process(delta):
 		ate_o_rastro = INTERVALO_DO_RASTRO;
 		deixar_rastro();
 	if ativa():
-		if not rolagem_propria():
-			sprite.rotation = TAU * (1.0 - tempo_restante / duracao) * (-1.0 if sprite.flip_h else 1.0);
+		if com_folha:
+			mostrar_quadro();
 	else:
 		terminar();
 	queue_redraw();
@@ -74,6 +97,9 @@ func _physics_process(delta):
 func terminar():
 	tempo_restante = 0.0;
 	sprite.rotation = 0.0;
+	if com_folha:
+		com_folha = false;
+		trocar_folha(player.personagem.textura, player.personagem.hframes, player.personagem.vframes);
 	#Sai da rolagem no passo normal, sem escorregar
 	player.velocity = direcao * player.speed * 100.0;
 	player.animation_player.play("Run" if player.is_running else "Idle");

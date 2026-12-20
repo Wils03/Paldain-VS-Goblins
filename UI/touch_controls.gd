@@ -4,10 +4,12 @@ extends CanvasLayer
 # - joystick: toque e arraste em qualquer lugar da metade esquerda da tela
 # - botão grande (espada ou arco): ataca (segurando, continua atacando)
 # - botão pequeno: especial do personagem (mostra a recarga)
+# - botão de cima: habilidade do personagem (mostra a recarga)
 # - botão da bota: esquiva (mostra a recarga em volta)
 # - ícone da mochila, ao lado dos equipamentos: abre a mochila
 # - botão de pausa (e o botão "voltar" do Android)
-#Eles acionam as mesmas ações do teclado (move_*, attack_1, sacred_spell, dodge),
+#Eles acionam as mesmas ações do teclado (move_*, attack_1, sacred_spell,
+#habilidade, dodge),
 #então o player funciona igual no PC e no celular.
 
 const STICK_RAIO = 80.0;
@@ -15,12 +17,15 @@ const STICK_ZONA_MORTA = 0.25;
 const ATAQUE_RAIO = 72.0;
 const RITUAL_RAIO = 50.0;
 const ESQUIVA_RAIO = 44.0;
+const HABILIDADE_RAIO = 46.0;
 const PAUSA_TAMANHO = 52.0;
 const REPETIR_ATAQUE = 0.12;
 
 #Ícones do personagem escolhido
 var icone_ataque: Texture2D = load(Personagens.ficha(Settings.personagem).icone_ataque);
 var icone_especial: Texture2D = load(Personagens.ficha(Settings.personagem).icone_especial);
+
+var icone_habilidade: Texture2D = load(Personagens.ficha(Settings.personagem).icone_habilidade);
 
 var icone_esquiva: Texture2D = preload("res://Addons/Tiny Swords/UI/Icons Loja/speed.png");
 
@@ -30,6 +35,7 @@ var dedo_stick := -1;
 var dedo_ataque := -1;
 var dedo_ritual := -1;
 var dedo_esquiva := -1;
+var dedo_habilidade := -1;
 var stick_base := Vector2.ZERO;
 var stick_ponta := Vector2.ZERO;
 var tempo_ataque := 0.0;
@@ -63,6 +69,9 @@ func centro_ritual() -> Vector2:
 
 func centro_esquiva() -> Vector2:
 	return centro_ataque() + Vector2(-105, -105);
+
+func centro_habilidade() -> Vector2:
+	return centro_ataque() + Vector2(18, -142);
 
 #Os equipamentos da tela de jogo
 func tocou_nos_equipamentos(pos: Vector2) -> bool:
@@ -99,6 +108,9 @@ func _input(event):
 		elif pos.distance_to(centro_esquiva()) <= ESQUIVA_RAIO + 12:
 			dedo_esquiva = event.index;
 			Input.action_press("dodge");
+		elif pos.distance_to(centro_habilidade()) <= HABILIDADE_RAIO + 12:
+			dedo_habilidade = event.index;
+			Input.action_press("habilidade");
 		elif pos.distance_to(centro_ataque()) <= ATAQUE_RAIO + 14:
 			dedo_ataque = event.index;
 			apertar_ataque();
@@ -125,6 +137,9 @@ func _input(event):
 		elif event.index == dedo_esquiva:
 			dedo_esquiva = -1;
 			Input.action_release("dodge");
+		elif event.index == dedo_habilidade:
+			dedo_habilidade = -1;
+			Input.action_release("habilidade");
 	elif event is InputEventScreenDrag and event.index == dedo_stick:
 		var deslocamento = (pos - stick_base).limit_length(STICK_RAIO);
 		stick_ponta = stick_base + deslocamento;
@@ -154,11 +169,12 @@ func acao(nome: String, apertada: bool):
 	else: Input.action_release(nome);
 
 func soltar_tudo():
-	dedo_stick = -1; dedo_ataque = -1; dedo_ritual = -1; dedo_esquiva = -1;
+	dedo_stick = -1; dedo_ataque = -1; dedo_ritual = -1; dedo_esquiva = -1; dedo_habilidade = -1;
 	aplicar_direcao(Vector2.ZERO);
 	Input.action_release("attack_1");
 	Input.action_release("sacred_spell");
 	Input.action_release("dodge");
+	Input.action_release("habilidade");
 
 func pausar():
 	soltar_tudo();
@@ -166,7 +182,6 @@ func pausar():
 	if pause_menu: pause_menu.pause();
 
 func desenhar():
-	var fonte = ThemeDB.fallback_font;
 	#Joystick: só aparece enquanto o dedo está na tela
 	if dedo_stick != -1:
 		tela.draw_circle(stick_base, STICK_RAIO, Color(1, 1, 1, 0.12));
@@ -178,21 +193,11 @@ func desenhar():
 	tela.draw_circle(ca, ATAQUE_RAIO, cor_ataque);
 	tela.draw_arc(ca, ATAQUE_RAIO, 0, TAU, 48, Color(1, 0.9, 0.75, 0.8), 3.0, true);
 	desenhar_icone(icone_ataque, ca, ATAQUE_RAIO * 1.1);
-	#Botão do ritual com a recarga em volta
-	var cr = centro_ritual();
+	#Especial e habilidade, com a recarga em volta
 	var player = GameManager.player;
-	var pronto = player != null and player.ritual_cooldown <= 0.0;
-	tela.draw_circle(cr, RITUAL_RAIO, Color(0.2, 0.35, 0.75, 0.7) if pronto else Color(0.15, 0.15, 0.2, 0.55));
-	if player != null and not pronto and player.ritual_interval > 0:
-		var falta = clamp(player.ritual_cooldown / player.ritual_interval, 0.0, 1.0);
-		tela.draw_arc(cr, RITUAL_RAIO - 3, -PI / 2, -PI / 2 + TAU * (1.0 - falta), 48, Color(0.55, 0.75, 1, 0.9), 5.0, true);
-		desenhar_icone(icone_especial, cr, RITUAL_RAIO * 1.1, Color(1, 1, 1, 0.35));
-		var texto = str(ceili(player.ritual_cooldown));
-		tela.draw_string_outline(fonte, cr + Vector2(-30, 9), texto, HORIZONTAL_ALIGNMENT_CENTER, 60, 26, 6, Color(0, 0, 0, 0.8));
-		tela.draw_string(fonte, cr + Vector2(-30, 9), texto, HORIZONTAL_ALIGNMENT_CENTER, 60, 26, Color(1, 1, 1));
-	else:
-		tela.draw_arc(cr, RITUAL_RAIO, 0, TAU, 48, Color(1, 0.95, 0.6, 0.9), 3.0, true);
-		desenhar_icone(icone_especial, cr, RITUAL_RAIO * 1.1);
+	if player != null:
+		desenhar_recarga(centro_ritual(), RITUAL_RAIO, icone_especial, player.ritual_cooldown, player.ritual_interval, Color(0.2, 0.35, 0.75, 0.7));
+		desenhar_recarga(centro_habilidade(), HABILIDADE_RAIO, icone_habilidade, player.habilidade_cooldown, player.personagem.recarga_habilidade, Color(0.6, 0.42, 0.12, 0.7));
 	#Botão da esquiva com a recarga em volta
 	var ce = centro_esquiva();
 	tela.draw_circle(ce, ESQUIVA_RAIO, Color(0.15, 0.45, 0.35, 0.65));
@@ -207,6 +212,21 @@ func desenhar():
 	var barra = Vector2(8, r.size.y * 0.5);
 	tela.draw_rect(Rect2(r.get_center() + Vector2(-13, -barra.y / 2), barra), Color(1, 1, 1, 0.9));
 	tela.draw_rect(Rect2(r.get_center() + Vector2(5, -barra.y / 2), barra), Color(1, 1, 1, 0.9));
+
+func desenhar_recarga(c: Vector2, raio: float, icone: Texture2D, espera: float, total: float, cor: Color):
+	if espera <= 0.0 or total <= 0.0:
+		tela.draw_circle(c, raio, cor);
+		tela.draw_arc(c, raio, 0, TAU, 48, Color(1, 0.95, 0.6, 0.9), 3.0, true);
+		desenhar_icone(icone, c, raio * 1.1);
+		return
+	tela.draw_circle(c, raio, Color(0.15, 0.15, 0.2, 0.55));
+	var falta = clampf(espera / total, 0.0, 1.0);
+	tela.draw_arc(c, raio - 3, -PI / 2, -PI / 2 + TAU * (1.0 - falta), 48, Color(0.55, 0.75, 1, 0.9), 5.0, true);
+	desenhar_icone(icone, c, raio * 1.1, Color(1, 1, 1, 0.35));
+	var fonte = ThemeDB.fallback_font;
+	var texto = str(ceili(espera));
+	tela.draw_string_outline(fonte, c + Vector2(-30, 9), texto, HORIZONTAL_ALIGNMENT_CENTER, 60, 26, 6, Color(0, 0, 0, 0.8));
+	tela.draw_string(fonte, c + Vector2(-30, 9), texto, HORIZONTAL_ALIGNMENT_CENTER, 60, 26, Color(1, 1, 1));
 
 func desenhar_icone(textura: Texture2D, centro: Vector2, lado: float, cor := Color(1, 1, 1, 1)):
 	if textura == null: return

@@ -295,6 +295,7 @@ aviso_derrota = "Rei goblin derrotado!"
 sacos_de_ouro = 12
 sacos_sem_item = 6
 attack_enemy = 2
+fogo_no_golpe = 2
 health = 800.0
 death_prefab = ExtResource("2_7tgmj")
 drop_chance = 0.0

@@ -8,6 +8,7 @@ const COMANDOS = [
 	["Metade esquerda", "Toque e arraste para andar (joystick)"],
 	["Botão grande", "Atacar na direção em que está andando (segure para repetir)"],
 	["Botão pequeno", "Especial do personagem (o número mostra a recarga)"],
+	["Botão de cima", "Habilidade do personagem (anjos, fumaça ou óleo)"],
 	["Botão da bota", "Esquivar rolando (nenhum dano acerta)"],
 	["Ícone da mochila", "Trocar os equipamentos"],
 	["Pausa  /  Voltar", "Pausar o jogo"],
@@ -16,6 +17,7 @@ const COMANDOS = [
 const DICAS = [
 	"Sobreviva até o tempo da fase acabar. Entre as fases abre a loja de upgrades.",
 	"Moeda vale 1 de ouro e o saco vale 5. Carne recupera vida.",
+	"Golpe de goblin com tocha põe fogo em você: role para apagar.",
 	"A poção azul dá um escudo que absorve o dano antes da vida.",
 	"Casa de goblin destruída para de soltar inimigos (até o reparador consertar).",
 ];
