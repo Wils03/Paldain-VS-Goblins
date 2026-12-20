@@ -13,6 +13,7 @@ Paladin VS Goblins é um emocionante jogo que desafia os jogadores a eliminar o 
 - **Três personagens:** o paladino luta de perto e tem o ritual sagrado; o arqueiro ataca de longe e tem a chuva de flechas; o Artificer usa adaga, tem um corvo mecânico que ataca sozinho e monta robozinhos.
 - **Habilidades (tecla E):** anjos dourados que lutam ao lado do paladino, cortina de fumaça do arqueiro que atordoa, e óleo inflamável do Artificer que deixa lento e pega fogo.
 - **Fogo:** os golpes dos goblins põem fogo no jogador; rolar apaga.
+- **Acampamento:** entre as expedições, plante sementes que caem dos goblins, colha e cozinhe pratos que dão bônus para a próxima expedição (vida, velocidade, dano ou regeneração). O progresso fica salvo.
 - **Passivas:** o paladino recebe 15% menos dano, as flechas do arqueiro causam 10% mais dano e, com o Artificer, carne e poção rendem 30% a mais e os upgrades custam 5% menos (no mínimo 1 de ouro).
 - **Baú em cada fase** com armas, anéis e acessórios: use um de cada tipo e guarde os outros na mochila.
 - **Esquiva:** role para atravessar a horda sem tomar dano. A cada fase os inimigos têm mais vida e dano.
@@ -40,6 +41,9 @@ A licença do [Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords) não p
 1. Baixe o pacote grátis em [pixelfrog-assets.itch.io/tiny-swords](https://pixelfrog-assets.itch.io/tiny-swords).
 2. Extraia e copie o **conteúdo** da pasta `Tiny Swords (Update 010)` para `Addons/Tiny Swords/` dentro do projeto. Devem ficar as pastas `Deco`, `Effects`, `Factions`, `Resources`, `Terrain` e `UI` diretamente dentro de `Addons/Tiny Swords/`.
 3. Abra o projeto no Godot: ele importa as imagens sozinho.
+
+#### Pratos do Pixel Art Food Pack (opcional)
+Os ícones dos pratos vêm do *Pixel Art Food Pack*, que também não está no repositório. Sem ele, o jogo usa os ícones próprios de `Acampamento/itens.png`. Para usar os do pacote, copie `Toast.png`, `Carrot stew.png`, `Tomato stew.png` e `Jam pastrie.png` para `Addons/Comidas/` com os nomes `pao.png`, `sopa.png`, `ensopado.png` e `torta.png`.
 
 ### Gerar o executável
 No Godot: **Projeto > Exportar > Windows Desktop > Exportar Projeto**. O executável sai em `exports/windows/PaladinVsGoblins.exe` (a pasta `exports/` não vai para o repositório). É preciso ter os *modelos de exportação* da versão 4.6.2 instalados (**Editor > Gerenciar Modelos de Exportação**).
@@ -71,7 +75,8 @@ No menu principal (botão **Volume**) ou na pausa (**ESC**) é possível ajustar
 ### Arte
 - **[Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords)** — por **Pixel Frog**. Personagens (paladino, goblins com tocha, goblins TNT, pawns, ovelhas), construções, terreno, árvores, pedras na água, recursos (ouro, bife), efeitos (explosão, fogo, caveira) e elementos de interface (botões, banners, fitas). Pacotes usados: *Tiny Swords (Update 010)*; o *Tiny Swords (Free Pack)* foi consultado como referência.
   Consulte a página do pacote para os termos de uso: o pacote pode ser usado em projetos, mas os arquivos de arte em si não devem ser revendidos ou redistribuídos como pacote de assets.
-- **Artificer, corvo mecânico, robozinhos, anjos, cambalhotas do paladino e do arqueiro e coroa do Rei goblin** — arte própria do projeto, desenhada para combinar com o Tiny Swords (`tools/gerar_artificer.py` e `tools/gerar_rolagens.py`).
+- **Artificer, corvo mecânico, robozinhos, anjos, cambalhotas do paladino e do arqueiro, coroa do Rei goblin e arte do acampamento (plantas, canteiro, cozinha, sementes)** — arte própria do projeto, desenhada para combinar com o Tiny Swords (`tools/gerar_artificer.py`, `tools/gerar_rolagens.py` e `tools/gerar_acampamento.py`).
+- **Pixel Art Food Pack** — ícones do pão, da sopa de cenoura, do ensopado e da torta. Não incluído no repositório.
 - **[Particle Pack](https://kenney.nl/assets/particle-pack)** — por **Kenney** (kenney.nl). Licença **CC0** (domínio público). Texturas `circle_03`, `light_02` e `magic_02`, usadas no efeito do ritual sagrado.
 
 ### Música
@@ -101,7 +106,7 @@ Sua contribuição é muito importante! Agradecemos por suas sugestões e feedba
 ## Licença
 O código deste projeto está licenciado sob a Licença Pública, permitindo que você jogue e compartilhe à vontade!
 
-Os recursos de terceiros mantêm as suas próprias licenças (veja **Créditos e fontes** acima): Tiny Swords (Pixel Frog), Particle Pack (Kenney, CC0), músicas geradas no Suno e a Godot Engine (MIT).
+Os recursos de terceiros mantêm as suas próprias licenças (veja **Créditos e fontes** acima): Tiny Swords (Pixel Frog), Pixel Art Food Pack, Particle Pack (Kenney, CC0), músicas geradas no Suno e a Godot Engine (MIT).
 
 ## Contato
 Para mais informações ou feedback, sinta-se à vontade para entrar em contato pelo LinkedIn:  

@@ -19,6 +19,10 @@ const PE_DO_INIMIGO = Vector2(0, 17);
 const FRASCO = preload("res://Misc/frasco_oleo.png");
 const FOGO = preload("res://Addons/Tiny Swords/Effects/Fire/Fire.png");
 const QUADROS_FOGO = 7;
+#Ao cair, o nó sobe bem acima da poça: na ordem de desenho por altura (y-sort),
+#a poça fica atrás de casas, inimigos e do player, que pisam nela
+const RECUO_DESENHO = 4000.0;
+var recuo: float = 0.0;
 
 var damage_amout: float = 18.0;
 #De onde o frasco sai, em relação à poça
@@ -41,7 +45,10 @@ func _physics_process(delta):
 	tempo += delta;
 	queue_redraw();
 	if tempo < voo: return
-	if not caiu: Sfx.play("oil_splash");
+	if not caiu:
+		Sfx.play("oil_splash");
+		recuo = RECUO_DESENHO;
+		position.y -= recuo;
 	if not aceso and tempo >= voo + tempo_oleo:
 		aceso = true;
 		Sfx.play("oil_ignite");
@@ -49,11 +56,15 @@ func _physics_process(delta):
 		queue_free();
 		return
 	for enemy in get_tree().get_nodes_in_group("enemies"):
-		var offset = (enemy.global_position + PE_DO_INIMIGO - global_position) / Vector2(1, ACHATADO);
+		var offset = (enemy.global_position + PE_DO_INIMIGO - centro()) / Vector2(1, ACHATADO);
 		if offset.length() > raio: continue
 		enemy.desacelerar(lentidao, 0.2);
 		if aceso:
 			Queimadura.aplicar(enemy, damage_amout * fracao_do_dano);
+
+#Centro da poça no mapa
+func centro() -> Vector2:
+	return global_position + Vector2(0, recuo);
 
 func _draw():
 	if tempo < voo:
@@ -63,7 +74,7 @@ func _draw():
 		return
 	var abre = clampf((tempo - voo) / 0.15, 0.0, 1.0);
 	var some = clampf((voo + tempo_oleo + tempo_fogo - tempo) / 0.6, 0.0, 1.0);
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1, ACHATADO) * maxf(abre, 0.01));
+	draw_set_transform(Vector2(0, recuo), 0.0, Vector2(1, ACHATADO) * maxf(abre, 0.01));
 	for borda in [4.0, 0.0]:
 		var cor = Color(0.09, 0.11, 0.18) if borda > 0.0 else (Color(0.42, 0.2, 0.12) if aceso else Color(0.24, 0.17, 0.2));
 		#Só some no fim: meio transparente, as manchas sobrepostas apareceriam
@@ -73,7 +84,7 @@ func _draw():
 	if not aceso:
 		draw_arc(Vector2(-raio * 0.25, -raio * 0.2), raio * 0.3, PI, PI * 1.6, 12, Color(0.6, 0.55, 0.65, 0.7), 4.0);
 		return
-	draw_set_transform(Vector2.ZERO);
+	draw_set_transform(Vector2(0, recuo));
 	for c in chamas:
 		var quadro = int(tempo * 12.0 + c.fase) % QUADROS_FOGO;
 		draw_texture_rect_region(FOGO, Rect2(c.pos + Vector2(-32, -44), Vector2(64, 64)), Rect2(quadro * 128, 0, 128, 128), Color(1, 1, 1, 0.95 * some));

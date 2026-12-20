@@ -1,9 +1,9 @@
 extends Control
 
-#SELEÇÃO DE PERSONAGEM: aberta pelo botão "Jogar" do menu principal.
+#SELEÇÃO DE PERSONAGEM: aberta pelo botão "Jogar" do menu principal (e pela casa
+#do acampamento). Depois de escolher, vai para o acampamento.
 #Cria um cartão para cada personagem de Player/personagens.gd.
 
-const GAME_SCENE = "res://main.tscn";
 const MENU_SCENE = "res://UI/main_menu.tscn";
 
 @export var card_scene: PackedScene;
@@ -27,9 +27,8 @@ func escolher(id: String):
 	Sfx.play("ui_confirm");
 	Settings.personagem = id;
 	Settings.save_settings();
-	#Zera tempo, ouro e abates antes de começar
 	GameManager.reset();
-	get_tree().change_scene_to_file(GAME_SCENE);
+	get_tree().change_scene_to_file(Acampamento.CENA);
 
 func voltar():
 	Sfx.play("ui_click");

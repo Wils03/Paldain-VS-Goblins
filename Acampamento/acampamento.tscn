@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Acampamento/acampamento.gd" id="1_acamp"]
+[ext_resource type="PackedScene" path="res://Player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://UI/pause_menu.tscn" id="3_pause"]
+[ext_resource type="PackedScene" path="res://UI/controls_screen.tscn" id="4_controls"]
+
+[node name="Acampamento" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_acamp")
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(600, 370)
+
+[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
+
+[node name="ControlsScreen" parent="." instance=ExtResource("4_controls")]

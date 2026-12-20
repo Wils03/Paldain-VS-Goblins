@@ -1,0 +1,256 @@
+extends Node
+
+#PROGRESSO SALVO (autoload "Progresso"): horta, despensa, pratos e recordes.
+#Fica em user://progresso.cfg e é gravado a cada mudança, então fechar o jogo
+#(ou o app no celular) não perde nada do acampamento.
+#
+#CICLO: acampamento -> expedição (fases) -> volta ao acampamento.
+# - Sementes caem dos goblins e do chefe; plantadas, crescem a cada fase vencida.
+# - A colheita vira pratos na cozinha. Comer um prato dá um bônus que vale a
+#   expedição inteira seguinte (um prato por expedição).
+# - Voltar depois de vencer o chefe leva todas as sementes achadas; morrer ou
+#   abandonar a partida leva só a metade.
+
+const ARQUIVO = "user://progresso.cfg";
+#Rodando testes (--script), grava em outro arquivo (um por processo, apagado ao
+#sair) para não mexer no jogo de verdade
+const ARQUIVO_TESTE = "user://progresso_teste_%d.cfg";
+const CANTEIROS = 4;
+
+#fases = fases vencidas até poder colher; colheita = quantas saem do canteiro
+#(e mais uma semente de volta, para a horta nunca parar)
+const SEMENTES = {
+	"trigo": {"nome": "Trigo", "fases": 2, "colheita": 3},
+	"cenoura": {"nome": "Cenoura", "fases": 3, "colheita": 2},
+	"pimenta": {"nome": "Pimenta", "fases": 4, "colheita": 2},
+};
+const ORDEM_SEMENTES = ["trigo", "cenoura", "pimenta"];
+#Chance de cada semente no saquinho que cai dos goblins
+const PESO_SEMENTE = {"trigo": 5, "cenoura": 3, "pimenta": 2};
+
+#Bônus: vida (soma na vida máxima), velocidade e dano (fração a mais),
+#regeneracao (segundos para recuperar 1 de vida)
+const PRATOS = {
+	"pao": {"nome": "Pão de trigo", "receita": {"trigo": 2}, "efeito": "vida máxima +20", "vida": 20.0},
+	"sopa": {"nome": "Sopa de cenoura", "receita": {"cenoura": 2, "trigo": 1}, "efeito": "velocidade +12%", "velocidade": 0.12},
+	"ensopado": {"nome": "Ensopado picante", "receita": {"pimenta": 2, "cenoura": 1}, "efeito": "dano +15%", "dano": 0.15},
+	"torta": {"nome": "Torta da colheita", "receita": {"trigo": 2, "cenoura": 1, "pimenta": 1}, "efeito": "recupera 1 de vida a cada 3 s", "regeneracao": 3.0},
+};
+const ORDEM_PRATOS = ["pao", "sopa", "ensopado", "torta"];
+
+#Ícones de 32 px em Acampamento/itens.png: sacos de semente, colheitas e pratos
+const ITENS = preload("res://Acampamento/itens.png");
+const COLUNA_ICONE = {
+	"semente_trigo": 0, "semente_cenoura": 1, "semente_pimenta": 2,
+	"trigo": 3, "cenoura": 4, "pimenta": 5,
+	"pao": 6, "sopa": 7, "ensopado": 8, "torta": 9,
+};
+#Pratos do Pixel Art Food Pack, quando a pasta existe (fora do repositório)
+const PASTA_COMIDAS = "res://Addons/Comidas/%s.png";
+
+var arquivo: String = ARQUIVO;
+var sementes: Dictionary = {};
+var colheita: Dictionary = {};
+var pratos: Dictionary = {};
+#Um dicionário por canteiro: {"semente": id ou "", "plantado_em": fases_vencidas no plantio}
+var horta: Array = [];
+#Comido na cozinha: vale para a próxima expedição
+var prato_escolhido: String = "";
+#O que vale na expedição em andamento
+var prato_da_expedicao: String = "";
+var em_expedicao: bool = false;
+#Sementes achadas nesta expedição, ainda não guardadas
+var sementes_da_expedicao: Dictionary = {};
+#Recordes. fases_vencidas também é o relógio da horta
+var fases_vencidas: int = 0;
+var expedicoes: int = 0;
+var melhor_fase: int = 0;
+
+func _ready():
+	if "--script" in OS.get_cmdline_args():
+		arquivo = ARQUIVO_TESTE % OS.get_process_id();
+	carregar();
+
+func _exit_tree():
+	if arquivo != ARQUIVO:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(arquivo));
+
+static func icone(nome: String) -> Texture2D:
+	if nome in PRATOS and ResourceLoader.exists(PASTA_COMIDAS % nome):
+		return load(PASTA_COMIDAS % nome);
+	var atlas = AtlasTexture.new();
+	atlas.atlas = ITENS;
+	atlas.region = Rect2(COLUNA_ICONE.get(nome, 0) * 32, 0, 32, 32);
+	return atlas;
+
+#region SALVAR
+#Jogo novo: algumas sementes e um canteiro de trigo pronto para colher
+func comecar_do_zero():
+	sementes = {"trigo": 2, "cenoura": 2};
+	colheita = {};
+	pratos = {};
+	horta = [];
+	for i in CANTEIROS:
+		horta.append({"semente": "", "plantado_em": 0});
+	horta[0] = {"semente": "trigo", "plantado_em": -SEMENTES.trigo.fases};
+	prato_escolhido = "";
+	prato_da_expedicao = "";
+	em_expedicao = false;
+	sementes_da_expedicao = {};
+	fases_vencidas = 0;
+	expedicoes = 0;
+	melhor_fase = 0;
+
+func carregar():
+	comecar_do_zero();
+	var config = ConfigFile.new();
+	if config.load(arquivo) != OK: return
+	sementes = config.get_value("despensa", "sementes", sementes);
+	colheita = config.get_value("despensa", "colheita", colheita);
+	pratos = config.get_value("despensa", "pratos", pratos);
+	prato_escolhido = str(config.get_value("despensa", "prato_escolhido", ""));
+	var salva: Array = config.get_value("horta", "canteiros", horta);
+	for i in mini(salva.size(), CANTEIROS):
+		horta[i] = salva[i];
+	fases_vencidas = int(config.get_value("recordes", "fases_vencidas", 0));
+	expedicoes = int(config.get_value("recordes", "expedicoes", 0));
+	melhor_fase = int(config.get_value("recordes", "melhor_fase", 0));
+
+func salvar():
+	var config = ConfigFile.new();
+	config.set_value("despensa", "sementes", sementes);
+	config.set_value("despensa", "colheita", colheita);
+	config.set_value("despensa", "pratos", pratos);
+	config.set_value("despensa", "prato_escolhido", prato_escolhido);
+	config.set_value("horta", "canteiros", horta);
+	config.set_value("recordes", "fases_vencidas", fases_vencidas);
+	config.set_value("recordes", "expedicoes", expedicoes);
+	config.set_value("recordes", "melhor_fase", melhor_fase);
+	config.save(arquivo);
+
+func apagar_tudo():
+	comecar_do_zero();
+	salvar();
+#endregion
+
+#region HORTA
+func quantidade(lista: Dictionary, id: String) -> int:
+	return int(lista.get(id, 0));
+
+func plantar(canteiro: int, semente: String) -> bool:
+	if horta[canteiro].semente != "" or quantidade(sementes, semente) <= 0: return false
+	sementes[semente] -= 1;
+	horta[canteiro] = {"semente": semente, "plantado_em": fases_vencidas};
+	salvar();
+	return true;
+
+#Fases que faltam para colher (0 = pronto)
+func fases_para_colher(canteiro: int) -> int:
+	var c = horta[canteiro];
+	if c.semente == "": return 0
+	return maxi(SEMENTES[c.semente].fases - (fases_vencidas - int(c.plantado_em)), 0);
+
+func pronto(canteiro: int) -> bool:
+	return horta[canteiro].semente != "" and fases_para_colher(canteiro) == 0;
+
+#Fase do desenho da planta: 0 broto ... 3 madura
+func estagio(canteiro: int) -> int:
+	var c = horta[canteiro];
+	if c.semente == "": return -1
+	var total = float(SEMENTES[c.semente].fases);
+	var passou = total - fases_para_colher(canteiro);
+	return 3 if passou >= total else clampi(int(passou / total * 3.0), 0, 2);
+
+#Devolve quanto colheu (0 = ainda não estava pronto)
+func colher(canteiro: int) -> int:
+	if not pronto(canteiro): return 0
+	var id: String = horta[canteiro].semente;
+	var n: int = SEMENTES[id].colheita;
+	colheita[id] = quantidade(colheita, id) + n;
+	sementes[id] = quantidade(sementes, id) + 1;
+	horta[canteiro] = {"semente": "", "plantado_em": 0};
+	salvar();
+	return n;
+#endregion
+
+#region COZINHA
+func pode_cozinhar(prato: String) -> bool:
+	var receita: Dictionary = PRATOS[prato].receita;
+	for id in receita:
+		if quantidade(colheita, id) < receita[id]: return false
+	return true;
+
+func cozinhar(prato: String) -> bool:
+	if not pode_cozinhar(prato): return false
+	var receita: Dictionary = PRATOS[prato].receita;
+	for id in receita:
+		colheita[id] -= receita[id];
+	pratos[prato] = quantidade(pratos, prato) + 1;
+	salvar();
+	return true;
+
+#Come agora para valer na próxima expedição. Se já tinha comido outro, ele
+#volta para a despensa (um prato por expedição)
+func comer(prato: String) -> bool:
+	if quantidade(pratos, prato) <= 0 or prato == prato_escolhido: return false
+	if prato_escolhido != "":
+		pratos[prato_escolhido] = quantidade(pratos, prato_escolhido) + 1;
+	pratos[prato] -= 1;
+	prato_escolhido = prato;
+	salvar();
+	return true;
+#endregion
+
+#region EXPEDIÇÃO
+func iniciar_expedicao():
+	prato_da_expedicao = prato_escolhido;
+	prato_escolhido = "";
+	em_expedicao = true;
+	sementes_da_expedicao = {};
+	expedicoes += 1;
+	salvar();
+
+func pegar_semente(id: String, n: int = 1):
+	sementes_da_expedicao[id] = quantidade(sementes_da_expedicao, id) + n;
+
+func sortear_semente() -> String:
+	var total = 0;
+	for id in PESO_SEMENTE: total += PESO_SEMENTE[id];
+	var r = randi() % total;
+	for id in PESO_SEMENTE:
+		r -= PESO_SEMENTE[id];
+		if r < 0: return id
+	return ORDEM_SEMENTES[0];
+
+#Cada fase vencida conta para a horta e para o recorde
+func fase_concluida(fase: int):
+	fases_vencidas += 1;
+	melhor_fase = maxi(melhor_fase, fase);
+	salvar();
+
+#Fim da expedição. venceu = voltou depois do chefe (leva tudo); senão leva a metade.
+#Devolve {semente: [guardadas, achadas]}
+func concluir_expedicao(venceu: bool) -> Dictionary:
+	var resultado = {};
+	for id in sementes_da_expedicao:
+		var achadas: int = sementes_da_expedicao[id];
+		var guardadas: int = achadas if venceu else achadas / 2;
+		sementes[id] = quantidade(sementes, id) + guardadas;
+		resultado[id] = [guardadas, achadas];
+	sementes_da_expedicao = {};
+	em_expedicao = false;
+	prato_da_expedicao = "";
+	salvar();
+	return resultado;
+
+#Texto curto do resultado, ex.: "3 de 5 sementes guardadas"
+static func texto_do_resultado(resultado: Dictionary) -> String:
+	var guardadas = 0;
+	var achadas = 0;
+	for id in resultado:
+		guardadas += resultado[id][0];
+		achadas += resultado[id][1];
+	if achadas == 0: return "Nenhuma semente encontrada"
+	if guardadas == achadas: return "%d semente%s guardada%s" % [achadas, "s" if achadas > 1 else "", "s" if achadas > 1 else ""]
+	return "%d de %d sementes guardadas" % [guardadas, achadas];
+#endregion

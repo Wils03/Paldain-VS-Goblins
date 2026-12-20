@@ -308,10 +308,12 @@ Cada ficha de `Player/personagens.gd` tem uma passiva, mostrada na seleção e n
 - **Artificer, Engenhoso:** carne e poção rendem 30% a mais e os upgrades custam 5% menos. Como os preços vão de 5 a 23, o desconto mínimo é de 1 de ouro: completar a loja custa 520 em vez de 560.
 - As passivas **à escolha** ao completar a loja (seção 9) continuam pendentes e somariam com estas.
 
-### Acampamento (futuro)
-Ideia do Wilson: um mapa de base com a **casa**, a **horta** e a **forja** do personagem. Sair para coletar recursos leva às fases de sobrevivência.
-- **Ciclo:** acampamento, expedição de 5 fases, chefe na fase 5 e, depois de vencer, a escolha: **continuar** (mais risco e mais recursos) ou **voltar** para aprimorar os itens.
-- **Forja:** melhora equipamentos com os recursos trazidos. **Horta:** comida ou poções para levar. **Casa:** descanso, baú e troca de personagem.
-- **A decidir:** quais recursos existem e de onde caem; o que se perde ao morrer na expedição (tudo, parte ou nada); o que é permanente (forja) e o que vale só na expedição (loja atual).
-- **Código:** exige salvar o progresso em arquivo (hoje só as configurações são salvas) e separar o mapa de `main.tscn`, o mesmo passo pedido pelo mapa gélido.
-- **Primeira versão sugerida:** a escolha depois do chefe, um recurso e a forja. Casa e horta entram em seguida.
+### Acampamento e progresso salvo (feito, primeira versão)
+Base entre as expedições, numa tela só (`Acampamento/acampamento.tscn`). Menu > Jogar > personagem > acampamento.
+- **Casa:** recordes (expedições, fases vencidas, melhor fase), troca de personagem e volta ao menu.
+- **Horta:** 4 canteiros. Trigo cresce em 2 fases vencidas (colhe 3), cenoura em 3 (colhe 2), pimenta em 4 (colhe 2); cada colheita devolve 1 semente. O relógio da horta são as fases vencidas em qualquer expedição.
+- **Sementes:** saquinho com 4% de chance em cada goblin com tocha ou TNT, mais 3 do chefe. Jogo novo começa com 2 de trigo, 2 de cenoura e um canteiro de trigo pronto.
+- **Cozinha:** pão (2 trigo, vida máxima +20), sopa de cenoura (2 cenoura + 1 trigo, velocidade +12%), ensopado picante (2 pimenta + 1 cenoura, dano +15%) e torta da colheita (2 trigo + 1 cenoura + 1 pimenta, 1 de vida a cada 3 s). Come-se um prato antes de partir; o bônus vale a expedição inteira.
+- **Ponte:** começa a expedição. Depois do Rei goblin, a escolha: **voltar** (guarda todas as sementes achadas) ou **continuar** (loja e próxima fase). Morrer ou abandonar pela pausa guarda só a metade.
+- **Salvamento:** `systems/progresso.gd` (autoload `Progresso`) grava em `user://progresso.cfg` a cada mudança: despensa, horta, prato comido e recordes. A expedição em andamento não é salva: fechar o jogo no meio dela perde as sementes daquela expedição.
+- **Pendente:** forja (melhorar equipamentos com recursos), salvar a expedição no meio, botão para apagar o progresso, mais receitas.

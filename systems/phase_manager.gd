@@ -4,6 +4,7 @@ extends Node
 #FASES: cada fase dura um tempo fixo. Ao terminar, os inimigos somem, o ouro
 #que ficou no chão é recolhido, o player volta ao início e abre a loja
 #(com o jogo pausado). Ao sair da loja, começa a próxima fase.
+#Depois de vencer o chefe, o jogador escolhe entre continuar e voltar ao acampamento.
 
 const GROUP = "phase_manager";
 
@@ -39,6 +40,8 @@ const GROUP = "phase_manager";
 @export var chefe_chega_em: float = 6.0;
 #Quanto do limite normal de inimigos continua valendo durante a luta
 @export_range(0, 100, 5, "suffix:%") var inimigos_com_chefe: int = 40;
+#Sacos de sementes que o chefe deixa cair
+@export var sementes_do_chefe: int = 3;
 #Depois da vitória, segundos para recolher o prêmio antes da loja
 @export var tempo_do_premio: float = 8.0;
 
@@ -153,6 +156,14 @@ func chefe_derrotado(quem: Chefe):
 	tempo_restante = tempo_do_premio;
 	limitar_inimigos(0);
 	expulsar_goblins(quem);
+	soltar_sementes(quem.global_position);
+
+func soltar_sementes(onde: Vector2):
+	var mundo = get_tree().current_scene;
+	if not mundo is Node2D: return
+	for i in sementes_do_chefe:
+		var lado = Vector2.from_angle(TAU * i / sementes_do_chefe + 0.4) * 70.0;
+		Semente.soltar(mundo, onde, onde + lado);
 
 #Sem o rei, os outros fogem: somem aos poucos, sem ferir e sem contar como abate
 func expulsar_goblins(rei: Chefe):
@@ -229,9 +240,29 @@ func tempo_restante_texto() -> String:
 #FIM DA FASE
 func terminar_fase():
 	tempo_restante = 0.0;
+	Progresso.fase_concluida(GameManager.fase_atual);
 	limpar_mapa();
 	voltar_player_ao_inicio();
-	abrir_loja();
+	if eh_fase_de_boss(GameManager.fase_atual) and chefe_caiu:
+		perguntar_se_volta();
+	else:
+		abrir_loja();
+
+#Depois do chefe: continuar (loja e próxima fase) ou voltar ao acampamento com tudo
+func perguntar_se_volta():
+	GameManager.na_loja = true;
+	get_tree().paused = true;
+	var escolha = EscolhaChefe.new();
+	get_tree().current_scene.add_child(escolha);
+	escolha.abrir(GameManager.fase_atual + 1, Progresso.sementes_da_expedicao);
+	escolha.continuar.connect(abrir_loja);
+	escolha.voltar.connect(voltar_ao_acampamento);
+
+func voltar_ao_acampamento():
+	Progresso.concluir_expedicao(true);
+	get_tree().paused = false;
+	GameManager.reset();
+	get_tree().change_scene_to_file(Acampamento.CENA);
 
 func limpar_mapa():
 	var scene = get_tree().current_scene;
@@ -244,6 +275,10 @@ func limpar_mapa():
 	recolher_equipamentos();
 	remover_dinamites();
 	for node in scene.get_children():
+		#Sementes que ficaram no chão também são recolhidas
+		if node is Semente and not node.is_queued_for_deletion():
+			Progresso.pegar_semente(node.id);
+			node.queue_free();
 		#Ouro no chão (moedas e sacos) é recolhido automaticamente, pelo valor de cada um
 		if "gold_amout" in node:
 			GameManager.gold_counter += ouro_com_bonus(int(node.gold_amout));

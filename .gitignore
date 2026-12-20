@@ -16,3 +16,9 @@ Addons/Tiny Swords/**
 
 # Modelos de tela (mockups) usam a arte do Tiny Swords: ficam só no computador
 docs/mockups/
+
+# Pratos do "Pixel Art Food Pack": o leia-me não diz se pode redistribuir, então
+# ficam só no computador. Sem eles, o jogo usa os ícones de Acampamento/itens.png.
+Addons/Comidas/**
+!Addons/Comidas/**/
+!Addons/Comidas/**/*.import

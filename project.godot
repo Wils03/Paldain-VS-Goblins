@@ -23,6 +23,7 @@ config/windows_native_icon="res://icon.ico"
 [autoload]
 
 GameManager="*res://game_manager.gd"
+Progresso="*res://systems/progresso.gd"
 Settings="*res://systems/settings.gd"
 MusicManager="*res://systems/music_manager.gd"
 Sfx="*res://systems/sfx_manager.gd"
