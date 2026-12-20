@@ -4,7 +4,7 @@ extends Node
 #FASES: cada fase dura um tempo fixo. Ao terminar, os inimigos somem, o ouro
 #que ficou no chão é recolhido, o player volta ao início e abre a loja
 #(com o jogo pausado). Ao sair da loja, começa a próxima fase.
-#Depois de vencer o chefe, o jogador escolhe entre continuar e voltar ao acampamento.
+#Ao fim de cada fase, o jogador escolhe entre continuar e voltar ao acampamento.
 
 const GROUP = "phase_manager";
 
@@ -243,18 +243,16 @@ func terminar_fase():
 	Progresso.fase_concluida(GameManager.fase_atual);
 	limpar_mapa();
 	voltar_player_ao_inicio();
-	if eh_fase_de_boss(GameManager.fase_atual) and chefe_caiu:
-		perguntar_se_volta();
-	else:
-		abrir_loja();
+	perguntar_se_volta();
 
-#Depois do chefe: continuar (loja e próxima fase) ou voltar ao acampamento com tudo
+#Fim de fase: continuar (loja e próxima fase) ou voltar ao acampamento com tudo
 func perguntar_se_volta():
 	GameManager.na_loja = true;
 	get_tree().paused = true;
 	var escolha = EscolhaChefe.new();
 	get_tree().current_scene.add_child(escolha);
-	escolha.abrir(GameManager.fase_atual + 1, Progresso.sementes_da_expedicao);
+	var titulo = "O Rei goblin caiu!" if eh_fase_de_boss(GameManager.fase_atual) and chefe_caiu else "Fase %d vencida!" % GameManager.fase_atual;
+	escolha.abrir(titulo, GameManager.fase_atual + 1, Progresso.sementes_da_expedicao);
 	escolha.continuar.connect(abrir_loja);
 	escolha.voltar.connect(voltar_ao_acampamento);
 

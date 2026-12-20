@@ -22,6 +22,14 @@ var conteudo: VBoxContainer;
 var atual: String = "";
 var canteiro: int = 0;
 
+#A despensa fica quase transparente quando o player passa por baixo dela
+func _process(delta):
+	var player = GameManager.player;
+	if not despensa or not player or not is_instance_valid(player): return
+	var na_tela = player.get_global_transform_with_canvas().origin;
+	var embaixo = despensa.get_global_rect().grow(30).has_point(na_tela + Vector2(0, -25));
+	despensa.modulate.a = move_toward(despensa.modulate.a, 0.3 if embaixo else 1.0, delta * 4.0);
+
 func _ready():
 	layer = 12;
 	process_mode = Node.PROCESS_MODE_ALWAYS;

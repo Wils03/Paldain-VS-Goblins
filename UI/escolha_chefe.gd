@@ -1,7 +1,7 @@
 class_name EscolhaChefe
 extends CanvasLayer
 
-#DEPOIS DO CHEFE: continuar a expedição (loja e próxima fase) ou voltar ao
+#FIM DE FASE: continuar a expedição (loja e próxima fase) ou voltar ao
 #acampamento levando todas as sementes achadas. Aberta pelo PhaseManager.
 
 signal continuar
@@ -13,7 +13,7 @@ func _ready():
 	layer = 20;
 	process_mode = Node.PROCESS_MODE_ALWAYS;
 
-func abrir(proxima_fase: int, sementes: Dictionary):
+func abrir(texto_titulo: String, proxima_fase: int, sementes: Dictionary):
 	var fundo = ColorRect.new();
 	fundo.color = Color(0, 0, 0, 0.55);
 	fundo.set_anchors_preset(Control.PRESET_FULL_RECT);
@@ -28,7 +28,7 @@ func abrir(proxima_fase: int, sementes: Dictionary):
 	caixa.add_theme_constant_override("separation", 12);
 	painel.add_child(caixa);
 	var titulo = Label.new();
-	titulo.text = "O Rei goblin caiu!";
+	titulo.text = texto_titulo;
 	titulo.add_theme_font_size_override("font_size", 30);
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;
 	caixa.add_child(titulo);

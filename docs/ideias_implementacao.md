@@ -314,6 +314,6 @@ Base entre as expedições, numa tela só (`Acampamento/acampamento.tscn`). Menu
 - **Horta:** 4 canteiros. Trigo cresce em 2 fases vencidas (colhe 3), cenoura em 3 (colhe 2), pimenta em 4 (colhe 2); cada colheita devolve 1 semente. O relógio da horta são as fases vencidas em qualquer expedição.
 - **Sementes:** saquinho com 4% de chance em cada goblin com tocha ou TNT, mais 3 do chefe. Jogo novo começa com 2 de trigo, 2 de cenoura e um canteiro de trigo pronto.
 - **Cozinha:** pão (2 trigo, vida máxima +20), sopa de cenoura (2 cenoura + 1 trigo, velocidade +12%), ensopado picante (2 pimenta + 1 cenoura, dano +15%) e torta da colheita (2 trigo + 1 cenoura + 1 pimenta, 1 de vida a cada 3 s). Come-se um prato antes de partir; o bônus vale a expedição inteira.
-- **Ponte:** começa a expedição. Depois do Rei goblin, a escolha: **voltar** (guarda todas as sementes achadas) ou **continuar** (loja e próxima fase). Morrer ou abandonar pela pausa guarda só a metade.
+- **Ponte:** começa a expedição. Ao fim de cada fase, a escolha: **voltar** (guarda todas as sementes achadas) ou **continuar** (loja e próxima fase). Morrer ou abandonar pela pausa guarda só a metade.
 - **Salvamento:** `systems/progresso.gd` (autoload `Progresso`) grava em `user://progresso.cfg` a cada mudança: despensa, horta, prato comido e recordes. A expedição em andamento não é salva: fechar o jogo no meio dela perde as sementes daquela expedição.
 - **Pendente:** forja (melhorar equipamentos com recursos), salvar a expedição no meio, botão para apagar o progresso, mais receitas.
