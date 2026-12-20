@@ -19,6 +19,9 @@ func _ready():
 
 func _unhandled_input(event):
 	if not event.is_action_pressed("ui_cancel"): return
+	#Com a mochila aberta, o ESC é dela
+	var mochila = get_tree().get_first_node_in_group(MochilaUi.GRUPO);
+	if mochila and mochila.visible: return
 	#Na loja o jogo já está pausado: o ESC não deve despausar
 	if GameManager.na_loja: return
 	#Com a tela de comandos aberta, o ESC é dela
@@ -34,10 +37,19 @@ func _unhandled_input(event):
 #e o jogo pausa sozinho quando o app vai para segundo plano
 func _notification(what):
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST and what != NOTIFICATION_APPLICATION_PAUSED: return
-	if GameManager.na_loja or GameManager.is_game_over: return
+	if GameManager.na_loja:
+		#Na loja, o voltar só fecha a mochila
+		var aberta = get_tree().get_first_node_in_group(MochilaUi.GRUPO);
+		if aberta and aberta.visible and what == NOTIFICATION_WM_GO_BACK_REQUEST: aberta.fechar();
+		return
+	if GameManager.is_game_over: return
 	var controls = get_tree().get_first_node_in_group("controls_screen");
 	if controls and controls.visible:
 		if what == NOTIFICATION_WM_GO_BACK_REQUEST: controls.fechar();
+		return
+	var mochila = get_tree().get_first_node_in_group(MochilaUi.GRUPO);
+	if mochila and mochila.visible:
+		if what == NOTIFICATION_WM_GO_BACK_REQUEST: mochila.fechar();
 		return
 	if not visible:
 		pause();

@@ -8,6 +8,10 @@ extends CanvasLayer
 @onready var gold_panel_left: float = gold_panel.offset_left
 @onready var gold_label_right: float = gold_label.offset_right
 
+func _ready():
+	#Nome do especial do personagem escolhido
+	$PanelContainer/Label.text = "%s\nCooldown" % Personagens.ficha(Settings.personagem).especial_curto
+
 # Alarga o pergaminho do ouro para o número nunca ficar cortado
 func ajustar_painel_ouro():
 	# get_minimum_size já considera a fonte/LabelSettings que o label usa de verdade

@@ -6,8 +6,10 @@ extends CanvasLayer
 #[controle na tela, o que faz] (versão celular: controles de toque)
 const COMANDOS = [
 	["Metade esquerda", "Toque e arraste para andar (joystick)"],
-	["Espada", "Atacar na direção em que está andando (segure para repetir)"],
-	["Estrela", "Ritual sagrado (o número mostra a recarga)"],
+	["Botão grande", "Atacar na direção em que está andando (segure para repetir)"],
+	["Botão pequeno", "Especial do personagem (o número mostra a recarga)"],
+	["Botão da bota", "Esquivar rolando (nenhum dano acerta)"],
+	["Ícone da mochila", "Trocar os equipamentos"],
 	["Pausa  /  Voltar", "Pausar o jogo"],
 ];
 

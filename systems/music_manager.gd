@@ -9,8 +9,8 @@ const GAMEPLAY_TRACKS = ["res://Audio/music/gameplay_loop_1.mp3", "res://Audio/m
 const INTENSE_TRACK = "res://Audio/music/wave_intense.mp3";
 const GAME_OVER_TRACK = "res://Audio/music/game_over.mp3";
 const TITLE_TRACK = "res://Audio/music/title_theme.mp3";
-#Cena do menu: enquanto ela estiver aberta toca o tema do menu
-const MENU_SCENE = "res://UI/main_menu.tscn";
+#Cenas de menu: enquanto uma delas estiver aberta toca o tema do menu
+const MENU_SCENES = ["res://UI/main_menu.tscn", "res://UI/character_select.tscn"];
 
 #Volume da música (dB). -80 = mudo
 @export var volume_db: float = -10.0;
@@ -49,7 +49,7 @@ func _process(delta):
 	if scene == null: return
 
 	#MENU
-	if scene.scene_file_path == MENU_SCENE:
+	if scene.scene_file_path in MENU_SCENES:
 		if state != State.TITLE:
 			change_to(State.TITLE);
 		return

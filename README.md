@@ -8,6 +8,8 @@ Paladin VS Goblins é um emocionante jogo que desafia os jogadores a eliminar o 
 - Goblins com tocha, goblins TNT que arremessam dinamite à distância, pawns e ovelhas.
 - **Casas dos goblins** que soltam inimigos sem parar: destrua-as para frear a horda, mas cuidado com os **reparadores**, que tentam reconstruí-las.
 - Ritual sagrado (dano em área) com tempo de recarga.
+- **Baú em cada fase** com armas, anéis e acessórios: use um de cada tipo e guarde os outros na mochila.
+- **Esquiva:** role para atravessar a horda sem tomar dano. A cada fase os inimigos têm mais vida e dano.
 - Ouro, bifes de cura e bife dourado deixados pelos inimigos.
 - Se o paladino se descuidar, pode ficar **cercado** pela horda.
 

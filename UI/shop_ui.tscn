@@ -16,6 +16,13 @@
 [ext_resource type="Texture2D" path="res://UI/icons/heart.png" id="14_yfwl6"]
 [ext_resource type="Texture2D" path="res://Addons/Tiny Swords/UI/Icons Loja/speed.png" id="15_4xied"]
 
+[ext_resource type="Script" path="res://UI/equip_slots.gd" id="30_slots"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_equip"]
+font_size = 15
+outline_size = 5
+outline_color = Color(0.18, 0.118, 0.07, 1)
+
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_mjwtw"]
 content_margin_left = 72.0
 content_margin_top = 6.0
@@ -848,3 +855,23 @@ offset_right = 716.0
 offset_bottom = 634.0
 theme_type_variation = &"RedButton"
 text = "Próxima fase  ▶"
+
+[node name="EquipSlots" type="Control" parent="Root"]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 578.0
+offset_right = 415.0
+offset_bottom = 634.0
+script = ExtResource("30_slots")
+tamanho = 56.0
+
+[node name="Equipados" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 732.0
+offset_top = 570.0
+offset_right = 1052.0
+offset_bottom = 642.0
+text = "Espada flamejante: +25% de dano e queima"
+label_settings = SubResource("LabelSettings_equip")
+vertical_alignment = 1

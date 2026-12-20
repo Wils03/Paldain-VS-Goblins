@@ -7,6 +7,26 @@
 [ext_resource type="Texture2D" path="res://Addons/Tiny Swords/UI/Banners/Banner_Vertical.png" id="5_111n5"]
 [ext_resource type="Script" path="res://Misc/cooldownRitualLabel.gd" id="6_k417c"]
 
+[ext_resource type="Script" path="res://UI/equip_slots.gd" id="7_slots"]
+[ext_resource type="Script" path="res://UI/avisos.gd" id="8_aviso"]
+[ext_resource type="Script" path="res://UI/mochila_ui.gd" id="9_moch"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_aviso"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+bg_color = Color(0.18, 0.118, 0.07, 0.85)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.93, 0.7, 0.16, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_cbv7p"]
 texture = ExtResource("2_aurt8")
 texture_margin_left = 32.0
@@ -189,3 +209,61 @@ offset_bottom = 108.0
 text = "Fase 1"
 label_settings = SubResource("LabelSettings_fy64h")
 horizontal_alignment = 1
+
+[node name="EquipSlots" type="Control" parent="."]
+offset_left = 4.0
+offset_top = 142.0
+offset_right = 187.0
+offset_bottom = 184.0
+script = ExtResource("7_slots")
+
+[node name="Mochila" type="CanvasLayer" parent="."]
+script = ExtResource("9_moch")
+
+[node name="Avisos" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8_aviso")
+
+[node name="Faixa" type="PanelContainer" parent="Avisos"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 116.0
+offset_bottom = 176.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_aviso")
+
+[node name="Linha" type="HBoxContainer" parent="Avisos/Faixa"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Icone" type="TextureRect" parent="Avisos/Faixa/Linha"]
+texture_filter = 1
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Textos" type="VBoxContainer" parent="Avisos/Faixa/Linha"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Titulo" type="Label" parent="Avisos/Faixa/Linha/Textos"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.31, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="Texto" type="Label" parent="Avisos/Faixa/Linha/Textos"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16

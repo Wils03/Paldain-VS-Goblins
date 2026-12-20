@@ -52,8 +52,15 @@ const GRID_CELL: float = 64.0;
 static var grid: Dictionary = {};
 static var grid_frame: int = -1;
 
+#Multiplicador do dano na fase em que nasceu (definido no PhaseManager)
+var fator_dano: float = 1.0;
+
 func _ready():
 	damage_digit_prefab = preload("res://Misc/damage_digit.tscn")
+	var fases = get_tree().get_first_node_in_group(PhaseManager.GROUP);
+	if fases:
+		health = roundf(health * fases.fator_vida());
+		fator_dano = fases.fator_dano();
 
 static func rebuild_grid(tree: SceneTree):
 	var frame = Engine.get_physics_frames();
@@ -125,9 +132,8 @@ func repel_from(point: Vector2, radius: float) -> Vector2:
 	return offset.normalized() * (1.0 - distance / radius);
 
 func damage(amout: int):
-	if health <= 0:
-		health = 0;
-		die();
+	#Já morreu neste frame: não morrer (nem contar e soltar item) duas vezes
+	if is_queued_for_deletion(): return
 
 	modulate = Color.RED;
 	var tween = create_tween();
@@ -144,8 +150,10 @@ func damage(amout: int):
 		damage_digit.global_position = global_position
 	get_parent().add_child(damage_digit);
 	
-	health -= amout;
+	health = maxf(health - amout, 0.0);
 	print("Inimigo recebeu dano de ", amout, ". A vida restante é ", health, ".");
+	if health <= 0:
+		die();
 
 func die():
 	if death_sound != "":
@@ -164,6 +172,7 @@ func die():
 			soltar_drop_extra(drops_extras[i], lados[soltos % lados.size()]);
 			soltos += 1;
 	GameManager.monsters_defeated_counter += 1;
+	GameManager.inimigo_derrotado.emit();
 	queue_free();
 	
 func drop_item():

@@ -1,6 +1,6 @@
 extends Control
 
-const GAME_SCENE = "res://main.tscn";
+const SELECT_SCENE = "res://UI/character_select.tscn";
 
 @onready var play_button: Button = %PlayButton
 @onready var options_button: Button = %OptionsButton
@@ -37,9 +37,7 @@ func _notification(what):
 
 func on_play_pressed():
 	Sfx.play("ui_confirm");
-	#Zera tempo, ouro e abates antes de começar
-	GameManager.reset();
-	get_tree().change_scene_to_file(GAME_SCENE);
+	get_tree().change_scene_to_file(SELECT_SCENE);
 
 func show_options(show: bool):
 	Sfx.play("ui_click");

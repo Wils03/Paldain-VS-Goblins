@@ -1,6 +1,8 @@
 extends Node
 
 signal game_over;
+#Um inimigo morreu em combate
+signal inimigo_derrotado;
 
 var player: Player;
 var player_position: Vector2;

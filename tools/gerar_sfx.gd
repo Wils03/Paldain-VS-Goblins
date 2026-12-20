@@ -33,6 +33,11 @@ func _initialize():
 	save("shield_up", shield_up(), 0.55)
 	save("shield_hit", shield_hit(), 0.5)
 	save("shield_break", shield_break(), 0.7)
+	for i in 2: save("bow_shot_%d" % (i + 1), bow_shot(i), 0.55)
+	save("arrow_rain", arrow_rain(), 0.6)
+	save("chest_open", chest_open(), 0.65)
+	save("item_equip", item_equip(), 0.5)
+	save("dodge", dodge(), 0.5)
 	quit()
 
 #region SÍNTESE BÁSICA
@@ -274,6 +279,43 @@ func shield_break() -> PackedFloat32Array:
 		var f = rng.randf_range(1800.0, 3400.0)
 		b = mix(b, gain(envelope(tone(0.12, f, f * 0.9, "sine"), 0.001, 3.0), 0.6), k * 0.04)
 	return b
+
+func bow_shot(v: int) -> PackedFloat32Array:
+	# Corda do arco vibrando + flecha cortando o ar
+	var corda = envelope(tone(0.12, 330.0 + v * 40.0, 150.0, "triangle", 45.0, 0.06), 0.001, 2.5)
+	var vento = envelope(highpass(lowpass(noise(0.16), 5000.0, 1500.0), 700.0), 0.01, 2.0)
+	return mix(corda, gain(vento, 0.8), 0.02)
+
+func arrow_rain() -> PackedFloat32Array:
+	# Várias flechas assobiando para baixo, em sequência
+	var b = buffer(0.1)
+	for k in 14:
+		var vento = envelope(highpass(lowpass(noise(0.2), 6000.0, 900.0), 600.0), 0.04, 1.8)
+		b = mix(b, gain(vento, rng.randf_range(0.4, 1.0)), k * 0.07)
+		var baque = envelope(tone(0.05, 170.0, 80.0, "triangle"), 0.001, 2.0)
+		b = mix(b, gain(baque, 0.5), k * 0.07 + 0.18)
+	return b
+
+func chest_open() -> PackedFloat32Array:
+	# Trava soltando, dobradiça rangendo e brilho do tesouro
+	var trava = envelope(lowpass(noise(0.06), 3000.0, 900.0), 0.001, 2.5)
+	var rangido = envelope(tone(0.3, 180.0, 320.0, "square", 24.0, 0.08), 0.05, 1.2)
+	var b = mix(trava, gain(lowpass(rangido, 1200.0, 1600.0), 0.4), 0.05)
+	for k in 4:
+		var f = [659.0, 831.0, 988.0, 1319.0][k]
+		b = mix(b, gain(envelope(tone(0.4, f, f, "triangle"), 0.005, 2.0), 0.7), 0.3 + k * 0.07)
+	return b
+
+func item_equip() -> PackedFloat32Array:
+	# Metal encaixando + duas notas de conquista
+	var metal = envelope(highpass(noise(0.08), 3000.0), 0.001, 3.0)
+	var b = mix(metal, envelope(tone(0.14, 784.0, 784.0, "triangle"), 0.003, 1.2), 0.03)
+	return mix(b, envelope(tone(0.35, 1175.0, 1175.0, "triangle", 6.0, 0.01), 0.003, 1.6), 0.14)
+
+func dodge() -> PackedFloat32Array:
+	# Sopro curto do corpo girando e o toque no chão
+	var sopro = envelope(highpass(lowpass(noise(0.24), 900.0, 3800.0), 350.0), 0.06, 1.6)
+	return mix(sopro, gain(envelope(tone(0.07, 150.0, 70.0, "triangle"), 0.001, 2.0), 0.6), 0.2)
 
 func ui_confirm() -> PackedFloat32Array:
 	var a = envelope(tone(0.07, 660.0, 660.0, "square"), 0.002, 0.6)

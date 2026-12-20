@@ -5,9 +5,19 @@ extends CharacterBody2D
 @onready var area_da_espada: Area2D = $AreaEspada;
 @onready var hitbox_area: Area2D = $HitboxArea;
 @onready var health_progress_bar: ProgressBar = $HealthProgressBar;
+#Itens achados nos baús
+@onready var equipamentos: Equipamentos = $Equipamentos;
+@onready var esquiva: Esquiva = $Esquiva;
 
 @export_category("Movement")
 @export var speed: float = 3;
+#Resposta ao comando: 0.05 = escorregadio, 1.0 = instantâneo
+@export_range(0.01, 1.0) var aceleracao: float = 0.18;
+#CERCO: o player atravessa a horda empurrando, mas cada inimigo no caminho o deixa mais lento
+@export var lentidao_por_inimigo: float = 0.18;
+#Por mais cercado que esteja, nunca anda abaixo desta fração da velocidade
+@export_range(0.1, 1.0) var velocidade_minima_cercado: float = 0.4;
+const RAIO_CERCO = 40.0;
 
 @export_category("Sword")
 @export var attack_player = 10;
@@ -29,31 +39,80 @@ var input_spell: bool
 @export var hitbox_cooldown: float = 0;
 
 
+#PERSONAGEM escolhido na tela de seleção (ficha em Player/personagens.gd)
+var personagem: Dictionary = {};
+@export_category("Arqueiro")
+@export var flecha_scene: PackedScene;
+@export var chuva_scene: PackedScene;
+#Distância máxima da chuva de flechas
+@export var alcance_especial: float = 280.0;
+#A flecha sai da altura do peito, mas a colisão corre perto do chão
+const SAIDA_FLECHA = Vector2(0, -10);
+#Centro da colisão dos goblins em relação à posição deles
+const PE_DO_INIMIGO = Vector2(0, 17);
+#No toque, a flecha procura o inimigo mais perto dentro deste ângulo da mira
+const ABERTURA_MIRA_TOQUE = deg_to_rad(30.0);
+var direcao_do_tiro: Vector2 = Vector2.RIGHT;
+
 var input_vector: Vector2 = Vector2(0, 0);
 var is_running: bool = false;
 var was_running: bool = false;
 var is_attacking: bool = false;
 var attack_cooldown: float = 0.0;
 var attack_direction: Vector2;
+#Última direção em que andou: é a mira quando não há mouse (celular)
+var ultima_direcao: Vector2 = Vector2.RIGHT;
+#Inclinação do golpe de lado para virar golpe na diagonal
+const INCLINACAO_DIAGONAL = deg_to_rad(35.0);
+#Quanto a área da espada avança na direção do golpe (antes ela pegava mais em cima do que embaixo)
+const AVANCO_ESPADA = 60.0;
+@onready var posicao_espada: Vector2 = area_da_espada.position;
 
 signal gold_colected(value: int); #Player emitie sinal quando pega gold
+
+#Antes do _ready dos filhos: os Upgrades guardam os atributos base já do personagem certo
+func _enter_tree():
+	if personagem.is_empty():
+		aplicar_personagem(Settings.personagem);
+
+func aplicar_personagem(id: String):
+	personagem = Personagens.ficha(id);
+	max_health = roundf(max_health * personagem.vida);
+	health = max_health;
+	attack_player = attack_player * personagem.dano;
+	speed *= personagem.velocidade;
+	ritual_damage = roundi(ritual_damage * personagem.dano_especial);
+	ritual_interval *= personagem.recarga_especial;
+	var sprite: Sprite2D = $Sprite2D;
+	sprite.texture = load(personagem.textura);
+	sprite.frame = 0;
+	sprite.hframes = personagem.hframes;
+	sprite.vframes = personagem.vframes;
+	#A cena já vem com as animações do paladino
+	if personagem.ataque == "arco":
+		var animacoes: AnimationPlayer = $AnimationPlayer;
+		animacoes.remove_animation_library("");
+		animacoes.add_animation_library("", Personagens.animacoes_do_arqueiro());
 
 func _ready():
 	GameManager.player = self;
 	GameManager.gold_counter = gold_in_bag;
 	#Soma o valor do item coletado (moeda = 1, saco = 5)
-	gold_colected.connect(func(value: int) : GameManager.gold_counter += value );
+	gold_colected.connect(func(value: int) : GameManager.gold_counter += equipamentos.ouro_com_bonus(value) );
 
 func _process(delta: float) -> void:
 	GameManager.player_position = position;
 	read_input();
 	update_attack_cooldown(delta);
-	if Input.is_action_just_pressed("attack_1"):
-		attack();
-	#Precossar animação e rotação sprite
-	play_run_idle_animation();
-	if not is_attacking:
-		rotate_animation();
+	if Input.is_action_just_pressed("dodge"):
+		esquiva.comecar();
+	if not esquiva.ativa():
+		if Input.is_action_just_pressed("attack_1"):
+			attack();
+		#Precossar animação e rotação sprite
+		play_run_idle_animation();
+		if not is_attacking:
+			rotate_animation();
 	#PROCESSAR DANO
 	update_hitbox_detection(delta);
 	#RITUAL
@@ -65,12 +124,27 @@ func _process(delta: float) -> void:
 	health_progress_bar.value = health;
 
 func _physics_process(delta: float) -> void:
+	if esquiva.ativa():
+		velocity = esquiva.direcao * esquiva.velocidade;
+		move_and_slide();
+		return
 #MODIFICAR VELOCIDADE
 	var target_velocity = input_vector * speed * 100.0;
 	if is_attacking:
-		target_velocity *=  0.25;
-	velocity = lerp( velocity , target_velocity , 0.05 )
+		target_velocity *= personagem.lentidao_atacando;
+	target_velocity *= fator_cerco();
+	velocity = lerp( velocity , target_velocity , aceleracao )
 	move_and_slide()
+
+#Quanto da velocidade sobra com os inimigos que estão na frente do movimento
+func fator_cerco() -> float:
+	if input_vector.is_zero_approx(): return 1.0
+	var na_frente = 0;
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		var offset = enemy.global_position - global_position;
+		if offset.length() < RAIO_CERCO and offset.normalized().dot(input_vector.normalized()) > 0.3:
+			na_frente += 1;
+	return maxf(velocidade_minima_cercado, 1.0 - lentidao_por_inimigo * na_frente);
 
 func update_attack_cooldown(delta) -> void:
 	# Atualizar temporizador do ataque
@@ -79,6 +153,7 @@ func update_attack_cooldown(delta) -> void:
 		if attack_cooldown <= 0.0:
 			is_attacking = false;
 			is_running = false;
+			$Sprite2D.rotation = 0.0;
 			animation_player.play("Idle")
 
 func rotate_animation() -> void:
@@ -110,27 +185,95 @@ func read_input() -> void:
 	#ATUALIZAR IS_RUNNING
 	was_running = is_running;
 	is_running = not input_vector.is_zero_approx();
+	if is_running:
+		ultima_direcao = input_vector;
+
+#MIRA: no PC segue o cursor do mouse; no celular (controles de toque na
+#cena) segue a direção em que o player anda ou andou por último
+func mira_por_toque() -> bool:
+	return get_tree().get_first_node_in_group("touch_controls") != null;
+
+func vetor_de_mira() -> Vector2:
+	if not mira_por_toque():
+		var ate_o_mouse = get_global_mouse_position() - $Sprite2D.global_position;
+		if ate_o_mouse.length() > 4.0:
+			return ate_o_mouse;
+	return ultima_direcao;
+
+#A mira encaixada em 8 direções, para escolher a pose do ataque
+func em_8_direcoes(mira: Vector2) -> Vector2:
+	return Vector2.from_angle(snappedf(mira.angle(), PI / 4.0));
+
+func direcao_de_mira() -> Vector2:
+	return em_8_direcoes(vetor_de_mira());
 
 func attack() -> void:
+	if is_attacking: return
+	if personagem.ataque == "arco":
+		atirar();
+	else:
+		golpe_de_espada();
+
+#ARCO: a flecha vai exatamente para onde se mira; só a pose usa as 8 direções
+func atirar():
+	direcao_do_tiro = vetor_de_mira().normalized();
+	if mira_por_toque():
+		#Parado, atira no inimigo mais perto; andando, só nos que estão na frente
+		var abertura = PI if input_vector.is_zero_approx() else ABERTURA_MIRA_TOQUE;
+		var alvo = inimigo_mais_perto(360.0, abertura);
+		if alvo:
+			direcao_do_tiro = (alvo.global_position + PE_DO_INIMIGO - global_position - SAIDA_FLECHA).normalized();
+	attack_direction = em_8_direcoes(direcao_do_tiro);
+	var pose = "Attack_side";
+	if absf(attack_direction.x) < 0.1:
+		pose = "Attack_down" if attack_direction.y > 0 else "Attack_up";
+	elif absf(attack_direction.y) > 0.1:
+		pose = "Attack_diag_down" if attack_direction.y > 0 else "Attack_diag_up";
+	if absf(attack_direction.x) > 0.1:
+		$Sprite2D.flip_h = attack_direction.x < 0;
+	animation_player.play(pose);
+	attack_cooldown = animation_player.get_animation(pose).length;
+	is_attacking = true;
+
+#Chamado pela animação do tiro, no quadro em que a flecha sai do arco
+func disparar_flecha():
+	var flecha = flecha_scene.instantiate();
+	flecha.direcao = direcao_do_tiro;
+	flecha.dano = attack_player;
+	flecha.queimadura = equipamentos.dano_da_queimadura();
+	flecha.position = position + SAIDA_FLECHA;
+	get_parent().add_child(flecha);
+	Sfx.play("bow_shot");
+
+func inimigo_mais_perto(distancia: float, abertura: float) -> Node2D:
+	var melhor: Node2D = null;
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.is_queued_for_deletion(): continue
+		var offset = enemy.global_position + PE_DO_INIMIGO - global_position;
+		if offset.length() < distancia and absf(ultima_direcao.angle_to(offset)) <= abertura:
+			distancia = offset.length();
+			melhor = enemy;
+	return melhor;
+
+func golpe_de_espada() -> void:
 	var a = RandomNumberGenerator.new();
 	if is_attacking:
 		return;
 	else:
-		#attack_side_1 (1,0) ou (-1,0)
-		if input_vector == Vector2(0,1):
-			animation_player.play( "Attack_down_" + str(a.randi_range(1,2)) );
-			attack_direction = Vector2.DOWN
+		attack_direction = direcao_de_mira();
+		area_da_espada.position = posicao_espada + attack_direction * AVANCO_ESPADA;
+		$Sprite2D.rotation = 0.0;
+		#Só para cima ou só para baixo
+		if absf(attack_direction.x) < 0.1:
+			var vertical = "Attack_down_" if attack_direction.y > 0 else "Attack_up_";
+			animation_player.play( vertical + str(a.randi_range(1,2)) );
 
-		elif input_vector == Vector2(0,-1):
-			animation_player.play( "Attack_up_"+ str(a.randi_range(1,2)) );
-			attack_direction = Vector2.UP;
-
+		#Lados e diagonais: golpe de lado, inclinado quando é diagonal
 		else:
 			animation_player.play( ( "Attack_side_" + str(a.randi_range(1,2))) );
-			if $Sprite2D.flip_h:
-				attack_direction = Vector2.LEFT;
-			else:
-				attack_direction = Vector2.RIGHT;
+			$Sprite2D.flip_h = attack_direction.x < 0;
+			if absf(attack_direction.y) > 0.1:
+				$Sprite2D.rotation = INCLINACAO_DIAGONAL * signf(attack_direction.y) * signf(attack_direction.x);
 
 		#Configurar temporizador
 		attack_cooldown = 0.6;
@@ -139,25 +282,34 @@ func attack() -> void:
 		is_attacking = true;
 		Sfx.play("sword_swing");
 
+#Cada golpe da espada tira entre esta fração e 100% do dano (nunca zero)
+const DANO_MINIMO_ESPADA = 0.5;
+
+func sortear_dano_da_espada() -> int:
+	return maxi(roundi(attack_player * randf_range(DANO_MINIMO_ESPADA, 1.0)), 1);
+
 func deal_damage_to_enemies():
 	var bodies = area_da_espada.get_overlapping_bodies();
-	var a = RandomNumberGenerator.new();
 	var hit_enemy = false;
 	for body in bodies:
 		if body.is_in_group("enemies"):
 			var enemy: Enemy = body
-			var direction_to_enemy = (enemy.position - position).normalized();
-			var dot_product = direction_to_enemy.dot(attack_direction);
-			if dot_product > 0.3:
-				enemy.damage(attack_player * a.randf());
+			var offset = enemy.position - position;
+			var dot_product = offset.normalized().dot(attack_direction);
+			#Colado no player a direção não quer dizer nada: acerta sempre
+			if dot_product > 0.3 or offset.length() < 12.0:
+				enemy.damage(sortear_dano_da_espada());
+				Queimadura.aplicar(enemy, equipamentos.dano_da_queimadura());
 				hit_enemy = true;
 		elif body.is_in_group("estruturas"):
 			#Casas dos goblins (o corpo de colisão é filho da casa)
 			var direction_to_structure = (body.global_position - global_position).normalized();
 			if direction_to_structure.dot(attack_direction) > 0.0:
-				body.owner.damage(attack_player * a.randf());
+				body.owner.damage(sortear_dano_da_espada());
 	if hit_enemy:
 		Sfx.play("sword_hit");
+
+var sobra_dano: float = 0.0;
 
 func update_hitbox_detection(delta):
 	#TEMPORIZADOR
@@ -167,15 +319,24 @@ func update_hitbox_detection(delta):
 	hitbox_cooldown = 1
 	#Processar HitboxArea
 	var bodies = hitbox_area.get_overlapping_bodies();
+	var total = 0.0;
 	for body in bodies:
 		if body.is_in_group("enemies"):
-			var enemy: Enemy = body
-			var damage_amout = enemy.attack_enemy
-			damage(damage_amout);
-	pass
+			total += body.attack_enemy * body.fator_dano;
+	if total <= 0.0 or esquiva.ativa(): return
+	#O dano cresce em fração a cada fase: o que não completa 1 fica para o próximo golpe
+	sobra_dano += total;
+	var inteiro = floori(sobra_dano + 0.001);
+	sobra_dano = maxf(sobra_dano - inteiro, 0.0);
+	damage(inteiro);
 
 func damage(amout: int):
 	if health <= 0: return
+	#Rolando, nada acerta
+	if esquiva.ativa(): return
+	#A armadura e o escudo do guardião evitam parte do dano
+	amout = equipamentos.dano_reduzido(amout);
+	if amout <= 0: return
 	#ESCUDO (poção azul) absorve o dano antes da vida
 	var escudo = get_node_or_null("Escudo");
 	if escudo:
@@ -221,11 +382,28 @@ func update_ritual(delta, input):
 		ritual_cooldown = ritual_interval
 
 func call_ritual():
+	if personagem.ataque == "arco":
+		chover_flechas();
+		return
 # Criar ritual
 	var ritual = ritual_scene.instantiate()
 	ritual.damage_amout = ritual_damage;
 	add_child(ritual);
 	Sfx.play("ritual_cast");
+
+#ESPECIAL DO ARQUEIRO: no cursor do mouse (PC) ou no inimigo mais perto (toque)
+func chover_flechas():
+	var destino: Vector2;
+	if mira_por_toque():
+		var alvo = inimigo_mais_perto(alcance_especial, PI);
+		destino = alvo.global_position + PE_DO_INIMIGO - global_position if alvo else ultima_direcao.normalized() * 130.0;
+	else:
+		destino = get_global_mouse_position() - global_position;
+	var chuva = chuva_scene.instantiate();
+	chuva.damage_amout = ritual_damage;
+	chuva.position = position + destino.limit_length(alcance_especial);
+	get_parent().add_child(chuva);
+	Sfx.play("arrow_rain");
 
 func obtain_gold(amout: int) -> int:
 	gold_in_bag += amout

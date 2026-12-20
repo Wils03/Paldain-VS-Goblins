@@ -16,15 +16,44 @@ const GROUP = "phase_manager";
 #Tempo para comprar na loja entre as fases (segundos)
 @export_range(30, 60, 5, "suffix:s") var tempo_loja: float = 45.0;
 @export var shop_scene: PackedScene;
+#Baú com um equipamento, um por fase (vazio = fases sem baú)
+@export var bau_scene: PackedScene = preload("res://Misc/bau.tscn");
+
+@export_category("Dificuldade por fase")
+#Quanto os inimigos ganham a cada fase, sobre o valor da fase 1
+@export_range(0, 100, 5, "suffix:%") var vida_por_fase: int = 20;
+@export_range(0, 100, 5, "suffix:%") var dano_por_fase: int = 30;
 
 var tempo_restante: float = 0.0;
 var player_inicio: Vector2;
+#Lugares aonde dá para chegar andando (calculado uma vez, para sortear o baú)
+var pontos_do_bau: Dictionary = {};
+var ultimo_bau: Vector2 = Vector2.INF;
 
 func _ready():
 	add_to_group(GROUP);
 	tempo_restante = duracao_da_fase(GameManager.fase_atual);
 	var player = get_tree().current_scene.get_node_or_null("Player");
 	if player: player_inicio = player.global_position;
+	#A física só conhece as colisões do mapa depois dos primeiros quadros
+	await get_tree().physics_frame;
+	await get_tree().physics_frame;
+	criar_bau();
+
+#BAÚ DA FASE: um por fase, num lugar sorteado aonde o player consegue chegar
+func criar_bau():
+	if not is_inside_tree() or not bau_scene: return
+	var mundo = get_tree().current_scene;
+	if not mundo is Node2D: return
+	if pontos_do_bau.is_empty():
+		pontos_do_bau = LocalDoBau.pontos_alcancaveis(mundo, player_inicio);
+	var ponto = LocalDoBau.sortear(mundo, pontos_do_bau, ultimo_bau);
+	if ponto == Vector2.INF: return
+	ultimo_bau = ponto;
+	var bau = bau_scene.instantiate();
+	bau.position = ponto;
+	mundo.add_child(bau);
+	get_tree().call_group("avisos", "avisar_bau");
 
 func _process(delta):
 	if GameManager.is_game_over or GameManager.na_loja: return
@@ -45,6 +74,12 @@ func _unhandled_input(event):
 		KEY_G:
 			GameManager.gold_counter += 50;
 			Sfx.play("gold_pickup");
+
+func fator_vida(fase: int = GameManager.fase_atual) -> float:
+	return 1.0 + (fase - 1) * vida_por_fase / 100.0;
+
+func fator_dano(fase: int = GameManager.fase_atual) -> float:
+	return 1.0 + (fase - 1) * dano_por_fase / 100.0;
 
 func duracao_da_fase(fase: int) -> float:
 	return duracao_fase_boss if fase in fases_boss else duracao_fase;
@@ -69,6 +104,10 @@ func limpar_mapa():
 	#Inimigos (inclusive reparadores) somem sem contar como abate
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		enemy.queue_free();
+	#Flechas no ar e chuva de flechas
+	for projetil in get_tree().get_nodes_in_group("projeteis"):
+		projetil.queue_free();
+	recolher_equipamentos();
 	for node in scene.get_children():
 		var script = node.get_script();
 		if not script: continue
@@ -78,8 +117,27 @@ func limpar_mapa():
 			node.queue_free();
 		#Ouro no chão (moedas e sacos) é recolhido automaticamente, pelo valor de cada um
 		elif "gold_amout" in node:
-			GameManager.gold_counter += int(node.gold_amout);
+			GameManager.gold_counter += ouro_com_bonus(int(node.gold_amout));
 			node.queue_free();
+
+#O ouro recolhido também ganha o bônus do anel de esmeralda
+func ouro_com_bonus(valor: int) -> int:
+	var player = GameManager.player;
+	if not player or not is_instance_valid(player): return valor
+	return player.equipamentos.ouro_com_bonus(valor);
+
+#O baú some com a fase. Item que ficou no chão é equipado ou vai para a mochila
+func recolher_equipamentos():
+	for bau in get_tree().get_nodes_in_group(Bau.GRUPO):
+		bau.queue_free();
+	var player = GameManager.player;
+	for item in get_tree().get_nodes_in_group(EquipamentoItem.GRUPO):
+		if player and is_instance_valid(player) and not item.is_queued_for_deletion():
+			if player.equipamentos.equipado(Equipamentos.DEFINICOES[item.id].tipo) == "":
+				player.equipamentos.equipar(item.id);
+			else:
+				player.equipamentos.guardar(item.id);
+		item.queue_free();
 
 func voltar_player_ao_inicio():
 	var player = GameManager.player;
@@ -105,3 +163,4 @@ func comecar_proxima_fase():
 	get_tree().paused = false;
 	#O clique no botão da loja não deve virar um ataque
 	Input.action_release("attack_1");
+	criar_bau();

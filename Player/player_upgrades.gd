@@ -101,10 +101,12 @@ func valor_com_bonus(id: String) -> float:
 
 func aplicar():
 	player.max_health = roundf(valor_com_bonus(VIDA));
-	player.attack_player = valor_com_bonus(ATAQUE);
+	#Os equipamentos multiplicam o valor já com os upgrades
+	var itens = player.get_node("Equipamentos");
+	player.attack_player = valor_com_bonus(ATAQUE) * (1.0 + itens.bonus("dano"));
 	player.ritual_damage = roundi(valor_com_bonus(RITUAL));
-	player.speed = valor_com_bonus(VELOCIDADE);
-	player.ritual_interval = recarga_ritual();
+	player.speed = valor_com_bonus(VELOCIDADE) * (1.0 + itens.bonus("velocidade"));
+	player.ritual_interval = recarga_ritual() * (1.0 - itens.bonus("recarga"));
 	player.health = min(player.health, player.max_health);
 
 #Recarga do ritual: a cada X níveis de ritual, Y segundos a menos (até o mínimo)

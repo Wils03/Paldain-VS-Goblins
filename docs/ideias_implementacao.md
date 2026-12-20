@@ -69,6 +69,8 @@ Fase N (tempo corre) ──tempo acabou──► Fim da fase
 
 ## 3. Dificuldade por fase e por evolução do player
 
+> **Feito:** a cada fase os inimigos ganham +20% de vida e +30% de dano sobre a fase 1 (`vida_por_fase` e `dano_por_fase`, no Inspector do `PhaseManager`). O restante da lista ainda é ideia.
+
 A dificuldade deve subir com **o tempo de jogo** e com **a força do player**, para os upgrades não deixarem o jogo fácil demais.
 
 - **Por fase:** cada fase aumenta
@@ -165,6 +167,12 @@ Sprites em `Addons/Tiny Swords/Factions/Knights/Troops/`: `Pawn`, `Archer`, `War
 - **Ideias de chefe:** goblin gigante com barra de vida no topo da tela, ataques com padrão (investida, chuva de dinamite, chamar reforços), fases do chefe conforme a vida cai.
 - **Recompensa:** muito ouro e/ou um upgrade especial ao derrotar.
 
+### Auto-ataque
+- **Ideia:** o paladino ataca sozinho quando há um inimigo no alcance da espada, sem precisar clicar.
+- **Mira:** no inimigo mais próximo, usando as 8 direções de ataque que já existem (`direcao_de_mira()` em `player.gd`).
+- **Como ligar:** opção no menu (desligada no PC, talvez ligada no celular, onde ajuda mais) ou um upgrade da loja.
+- **Cuidados:** atacar deixa o player mais lento, então o automático não pode atrapalhar a fuga; decidir também se ele ataca as casas dos goblins.
+
 ### Usar os efeitos de explosão e fogo
 Sprites em `Addons/Tiny Swords/Effects/Explosion/Explosions.png` (já usado na dinamite do goblin TNT) e `Addons/Tiny Swords/Effects/Fire/Fire.png` (ainda sem uso).
 - **Casa do goblin pegando fogo:** quando a vida da casa fica baixa, fogo em cima dela; ao ser destruída, explosão + fogo que vai apagando.
@@ -213,7 +221,52 @@ Sprites em `Addons/Tiny Swords/Effects/Explosion/Explosions.png` (já usado na d
 
 Pequenos bugs encontrados durante a recuperação do projeto; vale corrigir antes de balancear as fases:
 
-- [ ] **Inimigo só morre no golpe seguinte:** em `enemy.gd`, a checagem `health <= 0` acontece *antes* de subtrair o dano, então um inimigo com 0 de vida precisa levar mais um golpe para morrer.
+- [x] **Inimigo só morria no golpe seguinte** ao que zerava a vida. Corrigido: agora morre no próprio golpe.
 - [ ] **Ondas do DificultySystem:** a fórmula `sin(wave_duration / ((time/60) * TAU))` divide pelo tempo, então a onda fica caótica no começo e quase parada depois. O esperado é `sin((time * TAU) / wave_duration)`.
 - [ ] **Sorteio de loot:** em `loot.gd`, `max_chance =+ drop_chance` (deveria ser `+=`) faz o sorteio usar só a última chance da lista.
-- [ ] **Dano aleatório pode ser 0:** espada e ritual usam `dano * randf()`, que às vezes dá 0 ao converter para inteiro. Sugestão: `randf_range(0.7, 1.0)`.
+- [x] **Dano aleatório podia ser 0.** Corrigido: espada e ritual tiram de 50% a 100% do dano base; flecha e chuva, de 70% a 100%.
+
+---
+
+## 9. Personagens, baú e níveis (ordem combinada)
+
+1. [x] **Arqueiro e seleção de personagem:** fichas em `Player/personagens.gd` (para criar outro, basta uma ficha nova e, se o ataque for diferente, o código dele em `player.gd`). Arqueiro: 70% da vida, 70% do dano, +8% de velocidade, flecha de longe e chuva de flechas no lugar do ritual.
+2. [x] **Baú e equipamentos:** um baú por fase num ponto aleatório; um item de cada tipo (arma, anel, acessório) equipado por vez.
+   - Espada/arco flamejante (+25% de dano e queima), anel de rubi (1 de vida por abate), anel de esmeralda (+25% de ouro), amuleto sagrado (especial recarrega 20% mais rápido), botas do vento (+10% de velocidade), escudo do guardião (−15% de dano recebido).
+   - Fichas dos itens em `Player/equipamentos.gd`; baú em `Misc/bau.tscn`; o lugar é sorteado em `systems/local_do_bau.gd`, só onde dá para chegar andando.
+   - Item de um tipo já ocupado: o jogo pergunta se equipa ou guarda na mochila (`UI/mochila_ui.gd`, tecla I). Os itens valem só na partida.
+   - Com os seis itens, o baú passa a dar três sacos de ouro.
+3. [ ] **Nível do personagem:** ao comprar todos os upgrades, as barras da loja zeram, o que já foi ganho fica, cada compra passa a valer metade (5% → 2,5%) e o jogador escolhe 1 de 3 habilidades passivas. Velocidade limitada a +50% no total. Antes: medir o ouro ganho por fase (completar a loja custa 560).
+
+---
+
+## 10. Próximos passos pedidos depois do teste do baú
+
+### Feito
+- [x] **Esquiva:** rola cerca de 190 px sem tomar dano (`Player/esquiva.gd`). Recarga de 1,2 s no paladino e 1,8 s no arqueiro.
+- [x] **Mochila, equilíbrio do arqueiro e inimigos mais fortes por fase** (seções 3 e 9).
+
+### Invasor (inimigo muito poderoso em momento aleatório)
+Proposta: fazer antes do chefe, porque usa quase tudo que já existe e testa a barra de vida e os ataques marcados no chão.
+- **Quando:** a partir da fase 2, 35% de chance por fase, entre 40 s e 120 s do relógio. No máximo um por vez.
+- **Aviso:** faixa "Um invasor se aproxima!", som grave e a mesma seta de borda de tela do baú, em vermelho.
+- **Corpo:** goblin da tocha com o dobro do tamanho, cor própria, 15x a vida e 4x o dano de um goblin da mesma fase.
+- **Ataque:** investida em linha reta, marcada no chão 0,8 s antes. É o ataque feito para a esquiva.
+- **Fim:** foge quando a fase acaba. Derrotado, solta 5 sacos de ouro e um equipamento que o player ainda não tem.
+
+### Chefes
+Proposta: um chefe nas fases 5, 10, 15... (`fases_boss` já existe no `PhaseManager`).
+- **Rei goblin (fase 5):** barra de vida no topo da tela. Alterna golpe em área, chuva de dinamites marcadas no chão e chamado de 4 goblins. Com metade da vida, fica mais rápido.
+- **Regra da fase:** termina quando o chefe morre; os spawners ficam reduzidos durante a luta. Falta decidir o que acontece se os 5 minutos acabarem com ele vivo.
+- **Recompensa:** muito ouro e uma passiva à escolha (junta com os níveis, seção 9).
+
+### Nova habilidade
+Uma segunda habilidade por personagem, com recarga curta (8 a 10 s), na tecla E e num quarto botão no celular.
+- **Paladino, investida com escudo:** corre para a frente, empurra e atordoa por 1 s quem estiver no caminho.
+- **Arqueiro, flecha perfurante:** um tiro forte que atravessa todos os inimigos em linha.
+
+### Mapa gélido (futuro)
+- **Arte:** o Tiny Swords não tem terreno de neve. Opções: recolorir o terreno atual (grama para neve, água para gelo) ou procurar um pacote com licença compatível. A versão recolorida também não pode ir para o repositório.
+- **Jogo:** gelo que escorrega (o `aceleracao` do player já permite), lago congelado no lugar das pontes, goblins com roupa de frio (recolor).
+- **Código:** hoje o mapa está dentro de `main.tscn`. Primeiro separar o mapa do restante (player, HUD, sistemas) para poder trocar de cenário.
+- **Quando entra:** depois do primeiro chefe, ou por escolha no menu.
