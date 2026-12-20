@@ -252,14 +252,39 @@ func arvore(nome: String, pes: Vector2):
 func montar_arvores_e_lagos():
 	peca("lago_pequeno", Vector2(156, 176), Vector2(0.5, 1.0), -1);
 	peca("lago", Vector2(930, 192), Vector2(0.5, 1.0), -1);
-	for d in [
-		["pinheiro_grande", Vector2(50, 150)], ["pinheiro", Vector2(250, 170)], ["pinheiro_medio", Vector2(330, 120)],
-		["pinheiro_duplo", Vector2(780, 160)], ["pinheiro_trio", Vector2(1100, 70)], ["pinheiro_medio", Vector2(1060, 190)],
-		["pinheiro", Vector2(40, 290)], ["pinheiro_grande", Vector2(30, 420)], ["pinheiro", Vector2(50, 550)], ["pinheiro_grande", Vector2(30, 680)],
-		["pinheiro", Vector2(1110, 300)], ["pinheiro_grande", Vector2(1125, 430)], ["pinheiro", Vector2(1105, 560)], ["pinheiro_grande", Vector2(1125, 690)],
-		["pinheiro_pequeno", Vector2(100, 220)], ["pinheiro_pequeno", Vector2(1060, 250)],
-	]:
-		arvore(d[0], d[1]);
+	montar_floresta();
+
+#Floresta fechada em volta do sítio: pinheiros da arte e árvores do Tiny Swords
+#espalhados pela grama (sorteio com semente fixa: sempre o mesmo desenho)
+const ARVORE_TS = preload("res://Misc/tree.tscn");
+const PINHEIROS = ["pinheiro", "pinheiro", "pinheiro_grande", "pinheiro_grande", "pinheiro_medio", "pinheiro_duplo", "pinheiro_trio"];
+const DISTANCIA_ARVORES = 44.0;
+#Lugares sem árvore: pátio, casa (atrás dela pode), lagos
+const SEM_ARVORE = [Rect2(118, 182, 916, 600), Rect2(318, 75, 460, 205), Rect2(80, 110, 175, 110), Rect2(820, 48, 222, 158)];
+
+func montar_floresta():
+	var sorteio = RandomNumberGenerator.new();
+	sorteio.seed = 20261220;
+	var usados: Array[Vector2] = [];
+	var y = 10.0;
+	while y < 720.0:
+		var x = -20.0 + fmod(y, 2.0 * 26.0);
+		while x < 1180.0:
+			var pes = Vector2(x, y) + Vector2(sorteio.randf_range(-14, 14), sorteio.randf_range(-12, 12));
+			x += sorteio.randf_range(30.0, 44.0);
+			if SEM_ARVORE.any(func(r): return r.has_point(pes)): continue
+			if usados.any(func(u): return u.distance_to(pes) < DISTANCIA_ARVORES): continue
+			usados.append(pes);
+			if sorteio.randf() < 0.2:
+				var arvore_ts = ARVORE_TS.instantiate();
+				arvore_ts.position = pes;
+				add_child(arvore_ts);
+			else:
+				arvore(PINHEIROS[sorteio.randi() % PINHEIROS.size()], pes);
+		y += sorteio.randf_range(26.0, 36.0);
+	#Pinheirinhos nas beiradas do pátio, entre a grama e a areia
+	for pes in [Vector2(104, 230), Vector2(1046, 236), Vector2(100, 640), Vector2(1050, 650)]:
+		arvore("pinheiro_pequeno", pes);
 
 func montar_enfeites():
 	#Em pé (com colisão): carrinho e saco
