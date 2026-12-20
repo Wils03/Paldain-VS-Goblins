@@ -103,8 +103,10 @@ func bonus(efeito: String) -> float:
 func sortear() -> String:
 	var candidatos = [];
 	var total = 0.0;
+	#O que está caído no chão conta como do player (baú e invasor na mesma fase)
+	var no_chao = get_tree().get_nodes_in_group(EquipamentoItem.GRUPO).map(func(item): return item.id);
 	for id in DEFINICOES:
-		if possui(id): continue
+		if possui(id) or id in no_chao: continue
 		var atual = equipado(DEFINICOES[id].tipo);
 		var peso = PESO_ESPACO_VAZIO if atual == "" else 1.0;
 		candidatos.append([id, peso]);

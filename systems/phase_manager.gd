@@ -24,7 +24,20 @@ const GROUP = "phase_manager";
 @export_range(0, 100, 5, "suffix:%") var vida_por_fase: int = 20;
 @export_range(0, 100, 5, "suffix:%") var dano_por_fase: int = 30;
 
+@export_category("Invasor")
+#Goblin gigante num momento aleatório da fase (vazio = sem invasor)
+@export var invasor_scene: PackedScene = preload("res://Enimes/invasor.tscn");
+@export var fase_do_primeiro_invasor: int = 2;
+@export_range(0, 100, 5, "suffix:%") var chance_invasor: int = 35;
+#Segundos desde o começo da fase em que ele pode aparecer
+@export var invasor_a_partir_de: float = 40.0;
+@export var invasor_ate: float = 120.0;
+#Se não achou lugar, tenta de novo depois deste tempo
+const NOVA_TENTATIVA = 3.0;
+
 var tempo_restante: float = 0.0;
+#Quando o invasor desta fase aparece (INF = não aparece)
+var momento_invasor: float = INF;
 var player_inicio: Vector2;
 #Lugares aonde dá para chegar andando (calculado uma vez, para sortear o baú)
 var pontos_do_bau: Dictionary = {};
@@ -33,6 +46,7 @@ var ultimo_bau: Vector2 = Vector2.INF;
 func _ready():
 	add_to_group(GROUP);
 	tempo_restante = duracao_da_fase(GameManager.fase_atual);
+	sortear_invasor();
 	var player = get_tree().current_scene.get_node_or_null("Player");
 	if player: player_inicio = player.global_position;
 	#A física só conhece as colisões do mapa depois dos primeiros quadros
@@ -45,9 +59,7 @@ func criar_bau():
 	if not is_inside_tree() or not bau_scene: return
 	var mundo = get_tree().current_scene;
 	if not mundo is Node2D: return
-	if pontos_do_bau.is_empty():
-		pontos_do_bau = LocalDoBau.pontos_alcancaveis(mundo, player_inicio);
-	var ponto = LocalDoBau.sortear(mundo, pontos_do_bau, ultimo_bau);
+	var ponto = LocalDoBau.sortear(mundo, pontos_andaveis(), ultimo_bau);
 	if ponto == Vector2.INF: return
 	ultimo_bau = ponto;
 	var bau = bau_scene.instantiate();
@@ -55,14 +67,56 @@ func criar_bau():
 	mundo.add_child(bau);
 	get_tree().call_group("avisos", "avisar_bau");
 
+func pontos_andaveis() -> Dictionary:
+	if pontos_do_bau.is_empty():
+		pontos_do_bau = LocalDoBau.pontos_alcancaveis(get_tree().current_scene, player_inicio);
+	return pontos_do_bau;
+
+#INVASOR: no começo da fase sorteia se ele vem e em que momento
+func sortear_invasor():
+	momento_invasor = INF;
+	var fase = GameManager.fase_atual;
+	if not invasor_scene or fase < fase_do_primeiro_invasor or eh_fase_de_boss(fase): return
+	if randf() * 100.0 < chance_invasor:
+		momento_invasor = randf_range(invasor_a_partir_de, invasor_ate);
+
+func chamar_invasor():
+	momento_invasor = INF;
+	#No máximo um por vez
+	if get_tree().get_first_node_in_group(Invasor.GRUPO_CHEFES): return
+	var mundo = get_tree().current_scene;
+	if not mundo is Node2D: return
+	var invasor = invasor_scene.instantiate();
+	var ponto = invasor.sortear_lugar(mundo, pontos_andaveis().keys());
+	if ponto == Vector2.INF:
+		invasor.free();
+		momento_invasor = tempo_da_fase() + NOVA_TENTATIVA;
+		return
+	invasor.position = ponto;
+	mundo.add_child(invasor);
+	Sfx.play("invader_alert");
+	get_tree().call_group("avisos", "avisar_invasor");
+
+#Ficou preso longe do player: reaparece perto, fora da tela
+func aproximar_invasor(invasor: Invasor):
+	var ponto = invasor.sortear_lugar(get_tree().current_scene, pontos_andaveis().keys());
+	if ponto != Vector2.INF:
+		invasor.global_position = ponto;
+
+#Segundos desde o começo da fase
+func tempo_da_fase() -> float:
+	return duracao_da_fase(GameManager.fase_atual) - tempo_restante;
+
 func _process(delta):
 	if GameManager.is_game_over or GameManager.na_loja: return
 	tempo_restante -= delta;
+	if tempo_da_fase() >= momento_invasor:
+		chamar_invasor();
 	if tempo_restante <= 0.0:
 		terminar_fase();
 
 #ATALHOS DE TESTE (só rodando pelo editor; não existem no executável exportado)
-#N = termina a fase agora e abre a loja | G = +50 de ouro
+#N = termina a fase agora e abre a loja | G = +50 de ouro | V = chama o invasor
 #(F9/F10 não: o editor usa essas teclas no depurador e congela o jogo)
 func _unhandled_input(event):
 	if not OS.is_debug_build(): return
@@ -71,6 +125,9 @@ func _unhandled_input(event):
 		KEY_N:
 			if not GameManager.na_loja and not GameManager.is_game_over:
 				terminar_fase();
+		KEY_V:
+			if not GameManager.na_loja and not GameManager.is_game_over:
+				chamar_invasor();
 		KEY_G:
 			GameManager.gold_counter += 50;
 			Sfx.play("gold_pickup");
@@ -161,6 +218,7 @@ func comecar_proxima_fase():
 	GameManager.na_loja = false;
 	tempo_restante = duracao_da_fase(GameManager.fase_atual);
 	get_tree().paused = false;
+	sortear_invasor();
 	#O clique no botão da loja não deve virar um ataque
 	Input.action_release("attack_1");
 	criar_bau();

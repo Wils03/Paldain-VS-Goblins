@@ -246,13 +246,18 @@ Pequenos bugs encontrados durante a recuperação do projeto; vale corrigir ante
 - [x] **Esquiva:** rola cerca de 190 px sem tomar dano (`Player/esquiva.gd`). Recarga de 1,2 s no paladino e 1,8 s no arqueiro.
 - [x] **Mochila, equilíbrio do arqueiro e inimigos mais fortes por fase** (seções 3 e 9).
 
-### Invasor (inimigo muito poderoso em momento aleatório)
-Proposta: fazer antes do chefe, porque usa quase tudo que já existe e testa a barra de vida e os ataques marcados no chão.
-- **Quando:** a partir da fase 2, 35% de chance por fase, entre 40 s e 120 s do relógio. No máximo um por vez.
-- **Aviso:** faixa "Um invasor se aproxima!", som grave e a mesma seta de borda de tela do baú, em vermelho.
-- **Corpo:** goblin da tocha com o dobro do tamanho, cor própria, 15x a vida e 4x o dano de um goblin da mesma fase.
-- **Ataque:** investida em linha reta, marcada no chão 0,8 s antes. É o ataque feito para a esquiva.
-- **Fim:** foge quando a fase acaba. Derrotado, solta 5 sacos de ouro e um equipamento que o player ainda não tem.
+### Invasor (feito)
+`Enimes/invasor.tscn`, sorteado pelo `PhaseManager` (grupo "Invasor" no Inspector).
+- **Quando:** a partir da fase 2, 35% de chance por fase, entre 40 s e 120 s. No máximo um por vez.
+- **Aviso:** faixa "Um invasor se aproxima!", trompa grave, seta vermelha na borda da tela e barra de vida no topo (`UI/barra_chefe.gd`, pronta para os chefes: basta estar no grupo `chefes` e ter `nome`, `health` e `vida_maxima`).
+- **Corpo:** goblin da tocha com o dobro do tamanho, avermelhado, com aura e fagulhas vermelhas. 15x a vida e 3x o dano de contato de um goblin da mesma fase (era 4x na proposta; castigava demais o paladino).
+- **Ataque:** investida marcada no chão por 0,8 s; a mira trava nos últimos 0,45 s. Se bater numa parede, fica tonto por mais tempo.
+- **Fim:** some quando a fase acaba. Derrotado, solta 5 sacos de ouro e um equipamento que o player ainda não tem (8 sacos se já tiver todos).
+- **Medido com um bot que esquiva:** luta de 25 a 50 s.
+- **Teste:** tecla V pelo editor chama o invasor.
+
+### Goblin TNT em chamas (feito)
+Queimando (espada ou arco flamejante), tem 20% de chance por segundo de acender as dinamites, o que dá perto de 50% numa queimadura inteira. O círculo vermelho acompanha o goblin por 0,8 s e explode num raio de 110 px: 15 de dano no player e 40 nos inimigos, crescendo com a fase. Se morrer antes, explode onde caiu. Ajustes no nó `Throw Dynamite` do `goblin_tnt.tscn`.
 
 ### Chefes
 Proposta: um chefe nas fases 5, 10, 15... (`fases_boss` já existe no `PhaseManager`).

@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://UI/equip_slots.gd" id="7_slots"]
 [ext_resource type="Script" path="res://UI/avisos.gd" id="8_aviso"]
 [ext_resource type="Script" path="res://UI/mochila_ui.gd" id="9_moch"]
+[ext_resource type="Script" path="res://UI/barra_chefe.gd" id="10_chefe"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_aviso"]
 content_margin_left = 14.0
@@ -219,6 +220,15 @@ script = ExtResource("7_slots")
 
 [node name="Mochila" type="CanvasLayer" parent="."]
 script = ExtResource("9_moch")
+
+[node name="BarraChefe" type="Control" parent="."]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 114.0
+offset_bottom = 136.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("10_chefe")
 
 [node name="Avisos" type="Control" parent="."]
 anchors_preset = 15
