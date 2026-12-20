@@ -8,6 +8,12 @@ extends Node2D
 @onready var dynamite_sprite: AnimatedSprite2D = $DynamiteSprite;
 @onready var explosion_sprite: AnimatedSprite2D = $ExplosionSprite;
 
+#Goblin TNT em chamas: a bomba vai com ele e também fere os inimigos em volta
+var portador: Enemy = null;
+var dano_nos_inimigos: int = 0;
+#Raio para o qual o desenho da explosão foi feito
+const RAIO_DO_SPRITE = 70.0;
+
 var start_position: Vector2;
 var target_position: Vector2;
 var elapsed: float = 0.0;
@@ -21,11 +27,16 @@ func _ready():
 	dynamite_sprite.position = flight_offset;
 	dynamite_sprite.play("Fuse");
 	explosion_sprite.visible = false;
+	explosion_sprite.scale *= explosion_radius / RAIO_DO_SPRITE;
+	#A dinamite está na mão do goblin, não no ar
+	dynamite_sprite.visible = portador == null;
 	explosion_sprite.animation_finished.connect(queue_free);
 
 func _process(delta):
 	if exploded: return;
 	elapsed += delta;
+	if portador and is_instance_valid(portador):
+		position = portador.position;
 	var t: float = clamp(elapsed / flight_time, 0.0, 1.0);
 
 	#TRAJETÓRIA EM ARCO
@@ -52,8 +63,17 @@ func explode():
 	explosion_sprite.play("Explode");
 	Sfx.play("explosion");
 
+	if dano_nos_inimigos > 0:
+		ferir_inimigos();
 	if GameManager.is_game_over: return
 	var player = GameManager.player;
 	if player and is_instance_valid(player):
 		if player.global_position.distance_to(global_position) <= explosion_radius:
 			player.damage(damage_amout);
+
+func ferir_inimigos():
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy == portador:
+			enemy.damage(ceili(enemy.health));
+		elif enemy.global_position.distance_to(global_position) <= explosion_radius:
+			enemy.damage(dano_nos_inimigos);
