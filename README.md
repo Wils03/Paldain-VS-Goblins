@@ -10,7 +10,7 @@ Paladin VS Goblins é um emocionante jogo que desafia os jogadores a eliminar o 
 - **Chefe:** nas fases 5, 10, 15... o Rei goblin chega. Saia dos círculos vermelhos, bata quando ele parar e derrote-o para terminar a fase. Se passarem 5 minutos, ele entra em fúria.
 - Goblin TNT pegando fogo pode **explodir** e ferir todos em volta, inclusive você.
 - **Casas dos goblins** que soltam inimigos sem parar: destrua-as para frear a horda, mas cuidado com os **reparadores**, que tentam reconstruí-las.
-- **Dois personagens:** o paladino luta de perto e tem o ritual sagrado; o arqueiro ataca de longe e tem a chuva de flechas.
+- **Três personagens:** o paladino luta de perto e tem o ritual sagrado; o arqueiro ataca de longe e tem a chuva de flechas; o Artificer usa adaga, tem um corvo mecânico que ataca sozinho e monta robozinhos.
 - **Baú em cada fase** com armas, anéis e acessórios: use um de cada tipo e guarde os outros na mochila.
 - **Esquiva:** role para atravessar a horda sem tomar dano. A cada fase os inimigos têm mais vida e dano.
 - Ouro, bifes de cura e bife dourado deixados pelos inimigos.
@@ -47,7 +47,7 @@ No Godot: **Projeto > Exportar > Windows Desktop > Exportar Projeto**. O execut�
 |---|---|---|
 | Mover | WASD ou setas | Direcional / analógico esquerdo |
 | Atacar na direção do cursor | Clique esquerdo | — |
-| Especial (ritual sagrado / chuva de flechas) | Q | — |
+| Especial (ritual sagrado / chuva de flechas / robozinhos) | Q | — |
 | Esquivar (rolar) | Espaço ou Shift | — |
 | Mochila de equipamentos | I | — |
 | Pausar / continuar | ESC | — |
@@ -67,6 +67,7 @@ No menu principal (botão **Volume**) ou na pausa (**ESC**) é possível ajustar
 ### Arte
 - **[Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords)** — por **Pixel Frog**. Personagens (paladino, goblins com tocha, goblins TNT, pawns, ovelhas), construções, terreno, árvores, pedras na água, recursos (ouro, bife), efeitos (explosão, fogo, caveira) e elementos de interface (botões, banners, fitas). Pacotes usados: *Tiny Swords (Update 010)*; o *Tiny Swords (Free Pack)* foi consultado como referência.
   Consulte a página do pacote para os termos de uso: o pacote pode ser usado em projetos, mas os arquivos de arte em si não devem ser revendidos ou redistribuídos como pacote de assets.
+- **Artificer, corvo mecânico, robozinhos e coroa do Rei goblin** — arte própria do projeto, desenhada para combinar com o Tiny Swords (`tools/gerar_artificer.py`).
 - **[Particle Pack](https://kenney.nl/assets/particle-pack)** — por **Kenney** (kenney.nl). Licença **CC0** (domínio público). Texturas `circle_03`, `light_02` e `magic_02`, usadas no efeito do ritual sagrado.
 
 ### Música

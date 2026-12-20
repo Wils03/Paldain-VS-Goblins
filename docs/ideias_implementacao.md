@@ -273,6 +273,15 @@ Queimando (espada ou arco flamejante), tem 20% de chance por segundo de acender 
 - **Teste:** tecla B pelo editor termina a fase e deixa a próxima como fase de chefe.
 - **Falta:** a passiva à escolha como prêmio (junta com os níveis, seção 9) e chefes diferentes nas fases 10 e 15.
 
+### Artificer (feito)
+Terceiro personagem, criado a partir da arte de referência do Wilson e redesenhado no traço do Tiny Swords por `tools/gerar_artificer.py` (arte própria, pode ir para o repositório).
+- **Atributos:** 85% da vida e 65% do dano do paladino, mas golpeia a cada 0,42 s (o paladino, 0,6 s).
+- **De perto:** adaga nas 8 direções.
+- **De longe:** corvo mecânico fixo (`Misc/corvo_mecanico.gd`), que mergulha sozinho em quem estiver a até 270 px, com metade do dano de ataque.
+- **Especial (Q):** dois robozinhos (`Misc/robozinho.gd`) acompanham e atiram por 12 s; o upgrade do especial aumenta o dano deles.
+- **Esquiva:** cambalhota desenhada de lado, de frente (para baixo) e de costas (para cima).
+- **Medido:** adaga 16 de dano por segundo + corvo 3, contra cerca de 19 do paladino.
+
 ### Nova habilidade
 Uma segunda habilidade por personagem, com recarga curta (8 a 10 s), na tecla E e num quarto botão no celular.
 - **Paladino, investida com escudo:** corre para a frente, empurra e atordoa por 1 s quem estiver no caminho.
@@ -283,3 +292,11 @@ Uma segunda habilidade por personagem, com recarga curta (8 a 10 s), na tecla E 
 - **Jogo:** gelo que escorrega (o `aceleracao` do player já permite), lago congelado no lugar das pontes, goblins com roupa de frio (recolor).
 - **Código:** hoje o mapa está dentro de `main.tscn`. Primeiro separar o mapa do restante (player, HUD, sistemas) para poder trocar de cenário.
 - **Quando entra:** depois do primeiro chefe, ou por escolha no menu.
+
+### Acampamento (futuro)
+Ideia do Wilson: um mapa de base com a **casa**, a **horta** e a **forja** do personagem. Sair para coletar recursos leva às fases de sobrevivência.
+- **Ciclo:** acampamento, expedição de 5 fases, chefe na fase 5 e, depois de vencer, a escolha: **continuar** (mais risco e mais recursos) ou **voltar** para aprimorar os itens.
+- **Forja:** melhora equipamentos com os recursos trazidos. **Horta:** comida ou poções para levar. **Casa:** descanso, baú e troca de personagem.
+- **A decidir:** quais recursos existem e de onde caem; o que se perde ao morrer na expedição (tudo, parte ou nada); o que é permanente (forja) e o que vale só na expedição (loja atual).
+- **Código:** exige salvar o progresso em arquivo (hoje só as configurações são salvas) e separar o mapa de `main.tscn`, o mesmo passo pedido pelo mapa gélido.
+- **Primeira versão sugerida:** a escolha depois do chefe, um recurso e a forja. Casa e horta entram em seguida.

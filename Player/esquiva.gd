@@ -37,10 +37,21 @@ func comecar():
 	#Interrompe o ataque que estava no meio
 	player.is_attacking = false;
 	player.attack_cooldown = 0.0;
-	player.animation_player.play("Run");
+	sprite.rotation = 0.0;
+	player.animation_player.play(animacao_da_rolagem());
 	if absf(direcao.x) > 0.1:
 		sprite.flip_h = direcao.x < 0;
 	Sfx.play("dodge");
+
+#Quem tem cambalhota desenhada rola de costas para cima e de frente para baixo
+func rolagem_propria() -> bool:
+	return player.personagem.get("rolagem_propria", false);
+
+func animacao_da_rolagem() -> String:
+	if not rolagem_propria(): return "Run"
+	if absf(direcao.y) > absf(direcao.x):
+		return "Dodge_up" if direcao.y < 0.0 else "Dodge_down";
+	return "Dodge_side";
 
 func _physics_process(delta):
 	if not ativa():
@@ -54,7 +65,8 @@ func _physics_process(delta):
 		ate_o_rastro = INTERVALO_DO_RASTRO;
 		deixar_rastro();
 	if ativa():
-		sprite.rotation = TAU * (1.0 - tempo_restante / duracao) * (-1.0 if sprite.flip_h else 1.0);
+		if not rolagem_propria():
+			sprite.rotation = TAU * (1.0 - tempo_restante / duracao) * (-1.0 if sprite.flip_h else 1.0);
 	else:
 		terminar();
 	queue_redraw();

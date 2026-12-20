@@ -9,7 +9,8 @@ extends RefCounted
 
 const PALADINO = "paladino";
 const ARQUEIRO = "arqueiro";
-const ORDEM = [PALADINO, ARQUEIRO];
+const ARTIFICER = "artificer";
+const ORDEM = [PALADINO, ARQUEIRO, ARTIFICER];
 
 const DEFINICOES = {
 	PALADINO: {
@@ -49,6 +50,27 @@ const DEFINICOES = {
 		"icone_especial": "res://UI/icons/chuva_flechas.png",
 		"barras": {"Vida": 3, "Dano": 2, "Alcance": 5, "Velocidade": 4},
 		"pontos_loja": [Vector2(97, 80), Vector2(122, 96), Vector2(97, 115), Vector2(110, 126)],
+	},
+	ARTIFICER: {
+		"nome": "Artificer",
+		"descricao": "Golpes rápidos de adaga e um corvo mecânico que ataca de longe sozinho.",
+		#Arte própria, desenhada por tools/gerar_artificer.py
+		"textura": "res://Player/artificer.png",
+		"hframes": 6, "vframes": 8,
+		"ataque": "adaga", "tempo_golpe": 0.42,
+		#Cambalhota desenhada (de lado, de frente e de costas) em vez de girar o sprite
+		"rolagem_propria": true,
+		"companheiro": "res://Misc/corvo_mecanico.tscn",
+		"vida": 0.85, "dano": 0.65, "velocidade": 1.04, "dano_especial": 0.9,
+		"recarga_especial": 1.0, "lentidao_atacando": 0.35,
+		"protecao": 0.05, "recarga_esquiva": 1.1,
+		"especial": "Robozinhos", "especial_texto": "dois robôs atiram ao seu lado por 12 segundos",
+		"especial_curto": "Robôs", "nome_dano_especial": "Dano dos robôs",
+		"nome_dano": "Dano de ataque",
+		"icone_ataque": "res://UI/icons/adaga.png",
+		"icone_especial": "res://UI/icons/robozinho.png",
+		"barras": {"Vida": 4, "Dano": 3, "Alcance": 3, "Velocidade": 3},
+		"pontos_loja": [Vector2(104, 76), Vector2(113, 110), Vector2(96, 108), Vector2(102, 124)],
 	},
 };
 
@@ -91,6 +113,31 @@ static func animacoes_do_arqueiro() -> AnimationLibrary:
 		var quando = (QUADRO_FLECHA_SAI - QUADRO_TIRO_INICIAL) * TEMPO_QUADRO_TIRO;
 		tiro.track_insert_key(metodo, quando, {"method": &"disparar_flecha", "args": []});
 		biblioteca.add_animation(nome, tiro);
+	return biblioteca;
+
+#ANIMAÇÕES DO ARTIFICER. Linhas da folha: 0 parado, 1 correndo, 2 golpe de lado,
+#3 golpe para baixo, 4 golpe para cima, 5 rola de lado, 6 rola para baixo
+#(de frente), 7 rola para cima (de costas). Seis quadros cada.
+const TEMPO_ROLAGEM = 0.28;
+
+static func animacoes_do_artificer() -> AnimationLibrary:
+	var biblioteca = AnimationLibrary.new();
+	biblioteca.add_animation("Idle", animacao(0, 0, 5, 0.15, true));
+	biblioteca.add_animation("Run", animacao(1, 0, 5, 0.09, true));
+	var tempo = DEFINICOES[ARTIFICER].tempo_golpe / 6.0;
+	var golpes = {"Attack_side_": 2, "Attack_down_": 3, "Attack_up_": 4};
+	for nome in golpes:
+		var golpe = animacao(golpes[nome], 0, 5, tempo, false);
+		var metodo = golpe.add_track(Animation.TYPE_METHOD);
+		golpe.track_set_path(metodo, NodePath("."));
+		#Fere no quadro em que o rastro azul se abre
+		golpe.track_insert_key(metodo, tempo * 2.5, {"method": &"deal_damage_to_enemies", "args": []});
+		#O golpe de espada sorteia entre duas versões de cada pose
+		biblioteca.add_animation(nome + "1", golpe);
+		biblioteca.add_animation(nome + "2", golpe);
+	var rolagens = {"Dodge_side": 5, "Dodge_down": 6, "Dodge_up": 7};
+	for nome in rolagens:
+		biblioteca.add_animation(nome, animacao(rolagens[nome], 0, 5, TEMPO_ROLAGEM / 6.0, false));
 	return biblioteca;
 
 static func animacao(linha: int, primeiro: int, ultimo: int, tempo: float, repete: bool) -> Animation:

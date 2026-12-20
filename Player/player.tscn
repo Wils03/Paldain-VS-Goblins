@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://Player/player_shield.gd" id="10_shld"]
 [ext_resource type="PackedScene" path="res://Misc/flecha.tscn" id="11_flec"]
 [ext_resource type="PackedScene" path="res://Misc/chuva_flechas.tscn" id="12_chuv"]
+[ext_resource type="PackedScene" path="res://Misc/robozinho.tscn" id="15_robo"]
 
 [ext_resource type="Script" path="res://Player/equipamentos.gd" id="13_equip"]
 
@@ -278,6 +279,7 @@ ritual_scene = ExtResource("2_7rtaq")
 death_prefab = ExtResource("3_iqngy")
 flecha_scene = ExtResource("11_flec")
 chuva_scene = ExtResource("12_chuv")
+robo_scene = ExtResource("15_robo")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1

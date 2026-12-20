@@ -46,6 +46,8 @@ var personagem: Dictionary = {};
 @export var chuva_scene: PackedScene;
 #Distância máxima da chuva de flechas
 @export var alcance_especial: float = 280.0;
+@export_category("Artificer")
+@export var robo_scene: PackedScene;
 #A flecha sai da altura do peito, mas a colisão corre perto do chão
 const SAIDA_FLECHA = Vector2(0, -10);
 #Centro da colisão dos goblins em relação à posição deles
@@ -89,16 +91,28 @@ func aplicar_personagem(id: String):
 	sprite.hframes = personagem.hframes;
 	sprite.vframes = personagem.vframes;
 	#A cena já vem com as animações do paladino
-	if personagem.ataque == "arco":
-		var animacoes: AnimationPlayer = $AnimationPlayer;
-		animacoes.remove_animation_library("");
-		animacoes.add_animation_library("", Personagens.animacoes_do_arqueiro());
+	match personagem.ataque:
+		"arco": trocar_animacoes(Personagens.animacoes_do_arqueiro());
+		"adaga": trocar_animacoes(Personagens.animacoes_do_artificer());
+
+func trocar_animacoes(biblioteca: AnimationLibrary):
+	var animacoes: AnimationPlayer = $AnimationPlayer;
+	animacoes.remove_animation_library("");
+	animacoes.add_animation_library("", biblioteca);
 
 func _ready():
 	GameManager.player = self;
 	GameManager.gold_counter = gold_in_bag;
 	#Soma o valor do item coletado (moeda = 1, saco = 5)
 	gold_colected.connect(func(value: int) : GameManager.gold_counter += equipamentos.ouro_com_bonus(value) );
+	if personagem.has("companheiro"):
+		chamar_companheiro.call_deferred();
+
+#Fica no mapa, e não dentro do player, para voar solto
+func chamar_companheiro():
+	var companheiro = load(personagem.companheiro).instantiate();
+	companheiro.position = position + Vector2(-50, -50);
+	get_parent().add_child(companheiro);
 
 func _process(delta: float) -> void:
 	GameManager.player_position = position;
@@ -276,7 +290,7 @@ func golpe_de_espada() -> void:
 				$Sprite2D.rotation = INCLINACAO_DIAGONAL * signf(attack_direction.y) * signf(attack_direction.x);
 
 		#Configurar temporizador
-		attack_cooldown = 0.6;
+		attack_cooldown = personagem.get("tempo_golpe", 0.6);
 
 		# Marcar que esta atacando
 		is_attacking = true;
@@ -385,6 +399,9 @@ func call_ritual():
 	if personagem.ataque == "arco":
 		chover_flechas();
 		return
+	if personagem.ataque == "adaga":
+		montar_robos();
+		return
 # Criar ritual
 	var ritual = ritual_scene.instantiate()
 	ritual.damage_amout = ritual_damage;
@@ -404,6 +421,19 @@ func chover_flechas():
 	chuva.position = position + destino.limit_length(alcance_especial);
 	get_parent().add_child(chuva);
 	Sfx.play("arrow_rain");
+
+#ESPECIAL DO ARTIFICER: um robozinho de cada lado
+func montar_robos():
+	for lado in [-1.0, 1.0]:
+		var robo = robo_scene.instantiate();
+		robo.posto = Vector2(62.0 * lado, 14.0);
+		#Encostado numa parede ou na água, aquele robô nasce junto do player
+		var parede = PhysicsRayQueryParameters2D.create(global_position, global_position + robo.posto * 1.2, 1, [get_rid()]);
+		var livre = get_world_2d().direct_space_state.intersect_ray(parede).is_empty();
+		robo.position = position + (robo.posto if livre else Vector2.ZERO);
+		robo.damage_amout = ritual_damage;
+		get_parent().add_child(robo);
+	Sfx.play("robot_build");
 
 func obtain_gold(amout: int) -> int:
 	gold_in_bag += amout

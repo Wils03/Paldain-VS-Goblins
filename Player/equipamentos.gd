@@ -23,10 +23,11 @@ const TIPOS = [ARMA, ANEL, ACESSORIO];
 #ícone descarregado vira um quadrado branco.
 const DEFINICOES = {
 	"espada_flamejante": {
-		"tipo": ARMA, "nome": "Espada flamejante", "nome_arco": "Arco flamejante",
+		"tipo": ARMA, "nome": "Espada flamejante", "nome_arco": "Arco flamejante", "nome_adaga": "Adaga flamejante",
 		"efeito": "+25% de dano e queima",
 		"icone": preload("res://UI/icons/itens/espada_flamejante.png"),
 		"icone_arco": preload("res://UI/icons/itens/arco_flamejante.png"),
+		"icone_adaga": preload("res://UI/icons/itens/adaga_flamejante.png"),
 		"dano": 0.25, "queimadura": 0.12,
 	},
 	"anel_rubi": {
@@ -144,14 +145,14 @@ func ao_derrotar_inimigo():
 #endregion
 
 #region TEXTOS E ÍCONES (a arma muda conforme o personagem)
-static func usa_arco() -> bool:
-	return Personagens.ficha(Settings.personagem).ataque == "arco";
+#Campo próprio da arma do personagem ("nome_arco", "icone_adaga"...) ou o comum
+static func conforme_a_arma(id: String, campo: String):
+	var ficha = DEFINICOES[id];
+	return ficha.get(campo + "_" + Personagens.ficha(Settings.personagem).ataque, ficha[campo]);
 
 static func nome(id: String) -> String:
-	var ficha = DEFINICOES[id];
-	return ficha.nome_arco if usa_arco() and ficha.has("nome_arco") else ficha.nome;
+	return conforme_a_arma(id, "nome");
 
 static func icone(id: String) -> Texture2D:
-	var ficha = DEFINICOES[id];
-	return ficha.icone_arco if usa_arco() and ficha.has("icone_arco") else ficha.icone;
+	return conforme_a_arma(id, "icone");
 #endregion
