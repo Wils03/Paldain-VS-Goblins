@@ -167,8 +167,6 @@ def usar():
 
 if __name__ == "__main__":
     os.makedirs(PASTA, exist_ok=True)
-    folha([[planta(c, f) for f in range(4)] for c in CULTURAS], 48, f"{PASTA}/plantas.png")
+    #Só os pratos (colunas 6 a 9) ainda são usados: o resto vem de tools/recortar_acampamento.py
     folha([[saco(c) for c in CULTURAS] + [icone(n) for n in CULTURAS + ['pao', 'sopa', 'ensopado', 'torta']]], 32, f"{PASTA}/itens.png")
-    folha([[cozinha(f) for f in range(4)]], 128, f"{PASTA}/cozinha.png")
-    canteiro().save(f"{PASTA}/canteiro.png")
     usar().save("UI/icons/usar.png")

@@ -3,7 +3,7 @@ extends CanvasLayer
 
 const MENU_SCENE = "res://UI/main_menu.tscn";
 
-#Sementes guardadas desta expedição (morrendo, fica a metade)
+#Sementes guardadas: perde as da fase em que morreu (na última vida, fica a metade)
 var resultado: Dictionary = {};
 
 @onready var time_label: Label = %TimeLabel
@@ -15,14 +15,23 @@ var resultado: Dictionary = {};
 func _ready():
 	time_label.text = GameManager.time_elapsed_string;
 	monster_label.text = str(GameManager.monsters_defeated_counter);
-	resultado = Progresso.concluir_expedicao(false);
+	var vidas_antes = Progresso.vidas;
+	resultado = Progresso.morrer(GameManager.fase_atual);
 	var grade = monster_label.get_parent();
 	var titulo = Label.new();
 	titulo.text = "Sementes:";
 	titulo.theme_type_variation = grade.get_child(0).theme_type_variation;
 	var valor = Label.new();
 	valor.text = Progresso.texto_do_resultado(resultado);
-	for label in [titulo, valor]:
+	var titulo_vidas = Label.new();
+	titulo_vidas.text = "Vidas:";
+	titulo_vidas.theme_type_variation = titulo.theme_type_variation;
+	var valor_vidas = Label.new();
+	if vidas_antes > 1:
+		valor_vidas.text = "%d de %d (volta na fase %d)" % [Progresso.vidas, Progresso.VIDAS, Progresso.fase_inicial];
+	else:
+		valor_vidas.text = "acabaram (volta na fase 1)";
+	for label in [titulo, valor, titulo_vidas, valor_vidas]:
 		label.add_theme_font_size_override("font_size", 18);
 		grade.add_child(label);
 	retry_button.text = "Acampamento";

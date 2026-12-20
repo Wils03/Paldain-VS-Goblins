@@ -1,40 +1,44 @@
 class_name Acampamento
 extends Node2D
 
-#ACAMPAMENTO: a base entre as expedições, numa tela só. Tem a casa (recordes e
-#troca de personagem), a horta com 4 canteiros, a cozinha e a ponte que leva à
-#expedição. Perto de cada um aparece o nome; a tecla E (no celular, o botão de
-#cima) usa. Sementes, receitas e bônus ficam em systems/progresso.gd.
+#ACAMPAMENTO: a base entre as expedições, numa tela só, no estilo de um sítio
+#(montagem e arte do Wilson, recortadas por tools/recortar_acampamento.py).
+#A casa no alto, com a cozinha de forno ao lado; a trilha de pedras desce até a
+#saída; os canteiros ficam dos dois lados da trilha, entre cercas; embaixo à
+#esquerda, o gramado com a fogueira e o espantalho. Perto de cada lugar aparece o
+#nome; a tecla E (no celular, o botão de usar) usa. Sementes, receitas e bônus
+#ficam em systems/progresso.gd.
 
 const CENA = "res://Acampamento/acampamento.tscn";
 const CENA_EXPEDICAO = "res://main.tscn";
 const GRUPO = "acampamento";
 
 const TERRA = preload("res://Addons/Tiny Swords/Terrain/Ground/Tilemap_Flat.png");
-const AGUA = preload("res://Addons/Tiny Swords/Terrain/Water/Water.png");
-const PONTE = preload("res://Addons/Tiny Swords/Terrain/Bridge/Bridge_All.png");
-const CASA = preload("res://Addons/Tiny Swords/Factions/Knights/Buildings/House/House_Blue.png");
-const PLANTAS = preload("res://Acampamento/plantas.png");
-const CANTEIRO = preload("res://Acampamento/canteiro.png");
-const COZINHA = preload("res://Acampamento/cozinha.png");
-const ARVORE = preload("res://Misc/tree.tscn");
-const ESPUMA = preload("res://Misc/espuma.tscn");
-const PEDRAS = [preload("res://Misc/rock.tscn"), preload("res://Misc/big_rock.tscn"), preload("res://Misc/small_rock.tscn")];
-const DECO = "res://Addons/Tiny Swords/Deco/%02d.png";
+const SITIO = "res://Acampamento/sitio/%s.png";
+const CANTEIRO = preload("res://Acampamento/sitio/canteiro.png");
+const PLANTAS = preload("res://Acampamento/sitio/plantas.png");
+const FOGUEIRA = "res://Acampamento/enfeites/fogueira.png";
 
-#Ilha de grama, em blocos de 64 px (coluna, linha, largura, altura)
-const ILHA = Rect2i(1, 1, 16, 8);
 const LADO = 64;
-#Onde o player pode andar (as bordas da ilha viram parede, menos a ponte)
-const AREA_LIVRE = Rect2(80, 105, 990, 460);
-const PONTE_Y = 340.0;
-const PONTE_LARGURA = 56.0;
+#Pátio de terra (areia do Tilemap_Flat), em blocos de 64 px
+const PATIO = Rect2i(2, 3, 14, 8);
+#Onde o player pode andar; embaixo, a trilha sai da tela
+const AREA_LIVRE = Rect2(30, 238, 1092, 372);
+const TRILHA_X = 576.0;
+const TRILHA_LARGURA = 60.0;
 
-const POS_INICIO = Vector2(600, 370);
-const POS_CASA = Vector2(250, 250);
-const POS_COZINHA = Vector2(700, 262);
-const POS_PLACA = Vector2(1020, 292);
-const POS_CANTEIROS = [Vector2(230, 412), Vector2(350, 412), Vector2(230, 492), Vector2(350, 492)];
+const POS_INICIO = Vector2(576, 300);
+#Pé da escada da casa (a porta fica em cima, no meio da trilha)
+const POS_CASA = Vector2(576, 254);
+const POS_COZINHA = Vector2(400, 262);
+const POS_CANTEIROS = [
+	Vector2(330, 318), Vector2(460, 318), Vector2(330, 398), Vector2(460, 398),
+	Vector2(692, 318), Vector2(822, 318), Vector2(692, 398), Vector2(822, 398),
+];
+#Gramado com a fogueira, embaixo à esquerda
+const GRAMADO_CENTRO = Vector2(248, 572);
+const GRAMADO_RAIOS = Vector2(104, 70);
+const POS_FOGUEIRA = Vector2(250, 580);
 const RAIO_USO = 64.0;
 
 @onready var player: Player = $Player
@@ -42,12 +46,11 @@ const RAIO_USO = 64.0;
 #Lugares que dá para usar: {pos, nome, acao, altura do aviso}
 var pontos: Array = [];
 var plantas: Array = [];
-var cozinha: Sprite2D;
 var tempo: float = 0.0;
 var aviso: Label;
 var painel: PainelAcampamento;
-#A ponte abre o painel uma vez; só abre de novo depois de sair dela
-var na_ponte: bool = false;
+#A saída abre o painel uma vez; só abre de novo depois de sair dela
+var na_saida: bool = false;
 
 func _enter_tree():
 	add_to_group(GRUPO);
@@ -60,8 +63,10 @@ func _ready():
 	montar_limites();
 	montar_casa();
 	montar_horta();
-	montar_cozinha();
+	montar_cercas();
 	montar_saida();
+	montar_gramado();
+	montar_arvores_e_lagos();
 	montar_enfeites();
 	montar_aviso();
 	painel = PainelAcampamento.new();
@@ -74,17 +79,10 @@ func _ready():
 		add_child(toque);
 	atualizar();
 
-#region MONTAGEM
-#Chão em camadas, bem no fundo: água, espuma e pedras animadas, depois ponte e
-#grama. A terra dos canteiros e os enfeites baixos ficam entre o chão e quem anda
+#region CHÃO
+#Grama, pátio de terra, gramado e trilha num nó bem no fundo: os canteiros vazios
+#e os enfeites baixos ficam entre o chão e quem anda por cima
 func montar_chao():
-	var agua = Node2D.new();
-	agua.name = "Agua";
-	agua.z_index = -12;
-	agua.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED;
-	agua.draw.connect(func(): agua.draw_texture_rect(AGUA, Rect2(-640, -640, 2432, 1928), true));
-	add_child(agua);
-	montar_espuma();
 	var chao = Node2D.new();
 	chao.name = "Chao";
 	chao.z_index = -10;
@@ -92,38 +90,45 @@ func montar_chao():
 	chao.draw.connect(desenhar_chao.bind(chao));
 	add_child(chao);
 
-#Espuma batendo em cada bloco da borda da ilha, e pedras na água
-func montar_espuma():
-	for x in ILHA.size.x:
-		for y in ILHA.size.y:
-			if x > 0 and y > 0 and x < ILHA.size.x - 1 and y < ILHA.size.y - 1: continue
-			var espuma: AnimatedSprite2D = ESPUMA.instantiate();
-			espuma.position = (Vector2(ILHA.position + Vector2i(x, y)) + Vector2(0.5, 0.5)) * LADO;
-			espuma.z_index = -11;
-			add_child(espuma);
-			espuma.frame = (x * 3 + y * 5) % 8;
-	for p in [[0, Vector2(30, 250)], [1, Vector2(1118, 140)], [2, Vector2(1120, 560)], [0, Vector2(700, 622)], [2, Vector2(260, 26)]]:
-		var pedra = PEDRAS[p[0]].instantiate();
-		pedra.position = p[1];
-		pedra.z_index = -11;
-		add_child(pedra);
+func bloco(chao: Node2D, destino: Vector2, coluna: int, linha: int):
+	chao.draw_texture_rect_region(TERRA, Rect2(destino, Vector2(LADO, LADO)), Rect2(coluna * LADO, linha * LADO, LADO, LADO));
 
 func desenhar_chao(chao: Node2D):
-	#Ponte para a expedição, saindo da borda direita
-	var y = PONTE_Y - 34.0;
-	chao.draw_texture_rect_region(PONTE, Rect2(1040, y, 64, 64), Rect2(0, 0, 64, 64));
-	for i in 3:
-		chao.draw_texture_rect_region(PONTE, Rect2(1104 + i * 64, y, 64, 64), Rect2(64, 0, 64, 64));
-	#Grama: cantos, bordas e meio do bloco 3x3 do Tilemap_Flat
-	for x in ILHA.size.x:
-		for yy in ILHA.size.y:
-			var coluna = 0 if x == 0 else (2 if x == ILHA.size.x - 1 else 1);
-			var linha = 0 if yy == 0 else (2 if yy == ILHA.size.y - 1 else 1);
-			var destino = Rect2(Vector2(ILHA.position + Vector2i(x, yy)) * LADO, Vector2(LADO, LADO));
-			chao.draw_texture_rect_region(TERRA, destino, Rect2(coluna * LADO, linha * LADO, LADO, LADO));
-	#A ponte por cima da borda da grama
-	chao.draw_texture_rect_region(PONTE, Rect2(1040, y, 64, 64), Rect2(0, 0, 64, 64));
+	#Grama por toda a tela (o meio do bloco 3x3), passando das bordas
+	for x in range(-2, 21):
+		for y in range(-2, 13):
+			bloco(chao, Vector2(x, y) * LADO, 1, 1);
+	#Pátio: cantos e bordas de cima e dos lados do bloco de areia (colunas 5 a 7);
+	#embaixo ele continua para fora da tela
+	for x in PATIO.size.x:
+		for y in PATIO.size.y:
+			var coluna = 5 if x == 0 else (7 if x == PATIO.size.x - 1 else 6);
+			var linha = 0 if y == 0 else 1;
+			bloco(chao, Vector2(PATIO.position + Vector2i(x, y)) * LADO, coluna, linha);
+	#Gramado: um recorte de grama por cima da areia, de borda irregular
+	var grama = ImageTexture.create_from_image(TERRA.get_image().get_region(Rect2i(LADO, LADO, LADO, LADO)));
+	var borda = PackedVector2Array();
+	var uvs = PackedVector2Array();
+	for i in 28:
+		var a = TAU * i / 28.0;
+		var r = 1.0 + 0.07 * sin(a * 5.0) + 0.04 * sin(a * 9.0 + 1.0);
+		var p = GRAMADO_CENTRO + Vector2.from_angle(a) * GRAMADO_RAIOS * r;
+		borda.append(p);
+		uvs.append(p / LADO);
+	chao.draw_colored_polygon(borda, Color(1, 1, 1), uvs, grama);
+	borda.append(borda[0]);
+	chao.draw_polyline(borda, Color(0.36, 0.5, 0.2, 0.6), 2.0);
+	#Trilha de pedras da porta até a saída
+	var y = POS_CASA.y + 6.0;
+	var i = 0;
+	while y < 680.0:
+		var pedras = load(SITIO % ("pedras_trilha_%d" % (i % 4 + 1)));
+		chao.draw_texture(pedras, Vector2(TRILHA_X - pedras.get_width() / 2.0, y));
+		y += 44.0;
+		i += 1;
+#endregion
 
+#region MONTAGEM
 func parede(retangulo: Rect2):
 	var corpo = StaticBody2D.new();
 	corpo.collision_layer = 1;
@@ -138,27 +143,26 @@ func parede(retangulo: Rect2):
 
 func montar_limites():
 	var a = AREA_LIVRE;
+	var meio = TRILHA_LARGURA / 2.0;
 	parede(Rect2(-400, -400, 2000, a.position.y + 400));
-	parede(Rect2(-400, a.end.y, 2000, 400));
-	parede(Rect2(-400, -400, a.position.x + 400, 1400));
-	var meio = PONTE_LARGURA / 2.0;
-	parede(Rect2(a.end.x, -400, 800, PONTE_Y - meio + 400));
-	parede(Rect2(a.end.x, PONTE_Y + meio, 800, 800));
-	parede(Rect2(1150, -400, 400, 1400));
+	parede(Rect2(-400, -400, a.position.x + 400, 1600));
+	parede(Rect2(a.end.x, -400, 800, 1600));
+	#Embaixo, a parede tem a abertura da trilha
+	parede(Rect2(-400, a.end.y, TRILHA_X - meio + 400, 800));
+	parede(Rect2(TRILHA_X + meio, a.end.y, 1600, 800));
+	parede(Rect2(-400, 700, 2000, 400));
 
-#Sprite com a base (os pés) na posição, para a ordem de desenho por altura
-func sprite(textura: Texture2D, pos: Vector2, base: float, escala: float = 1.0) -> Sprite2D:
+#Peça da arte do sítio com o pé em "pes". "ancora" é o ponto da imagem que fica
+#no pé (0.5, 1 = meio da base). z < 0: sempre embaixo de quem anda
+func peca(nome: String, pes: Vector2, ancora: Vector2 = Vector2(0.5, 1.0), z: int = 0) -> Sprite2D:
 	var s = Sprite2D.new();
-	s.texture = textura;
-	s.position = pos;
-	s.offset = Vector2(0, -base);
-	s.scale = Vector2(escala, escala);
+	s.texture = load(SITIO % nome);
+	s.centered = false;
+	s.offset = -s.texture.get_size() * ancora;
+	s.position = pes;
+	s.z_index = z;
 	add_child(s);
 	return s;
-
-#Abóboras, moitas e cogumelos: o personagem sempre passa por cima
-func enfeite_baixo(textura: Texture2D, pos: Vector2, base: float):
-	sprite(textura, pos, base).z_index = -1;
 
 func obstaculo(pos: Vector2, tamanho: Vector2):
 	parede(Rect2(pos - tamanho / 2.0, tamanho));
@@ -166,53 +170,137 @@ func obstaculo(pos: Vector2, tamanho: Vector2):
 func ponto(pos: Vector2, nome: String, acao: Callable, altura: float):
 	pontos.append({"pos": pos, "nome": nome, "acao": acao, "altura": altura});
 
+#A casa tem a cozinha (forno) do lado esquerdo e caixotes e vasos na frente
 func montar_casa():
-	sprite(CASA, POS_CASA, 72.0);
-	obstaculo(POS_CASA + Vector2(0, -26), Vector2(104, 48));
-	ponto(POS_CASA + Vector2(0, 26), "Casa", func(): painel.abrir_casa(), 210.0);
+	#A porta fica a 56,7% da largura da imagem; o pé da escada, 15 px acima da base
+	var casa = peca("casa", POS_CASA, Vector2(0.567, 263.0 / 278.0));
+	var esquerda = POS_CASA.x - casa.texture.get_width() * 0.567;
+	var direita = esquerda + casa.texture.get_width();
+	obstaculo(Vector2((esquerda + direita) / 2.0, 182), Vector2(direita - esquerda, 124));
+	#Caixotes à esquerda da escada e vasos à direita
+	obstaculo(Vector2(500, 256), Vector2(92, 20));
+	obstaculo(Vector2(662, 252), Vector2(116, 16));
+	ponto(POS_CASA + Vector2(0, 16), "Casa", func(): painel.abrir_casa(), 230.0);
+	ponto(POS_COZINHA, "Cozinha", func(): painel.abrir_cozinha(), 130.0);
 
 func montar_horta():
 	for i in POS_CANTEIROS.size():
 		var pos: Vector2 = POS_CANTEIROS[i];
-		var terra = sprite(CANTEIRO, pos, 0.0);
+		var terra = Sprite2D.new();
+		terra.texture = CANTEIRO;
+		terra.position = pos;
+		terra.offset = Vector2(0, -26);
 		terra.z_index = -1;
+		add_child(terra);
+		#A planta vem desenhada com o canteiro; fica na ordem de quem anda pelo meio
 		var planta = Sprite2D.new();
 		planta.texture = PLANTAS;
 		planta.hframes = 4;
 		planta.vframes = 3;
-		planta.scale = Vector2(1.4, 1.4);
-		planta.offset = Vector2(0, -19);
-		planta.position = pos + Vector2(0, 8);
+		planta.offset = Vector2(0, -26);
+		planta.position = pos;
 		add_child(planta);
 		plantas.append(planta);
-		ponto(pos, "Canteiro", painel_do_canteiro.bind(i), 70.0);
-	#Espantalho e abóboras, do Tiny Swords
-	sprite(load(DECO % 18), Vector2(470, 476), 70.0, 0.55);
-	obstaculo(Vector2(470, 470), Vector2(20, 14));
-	enfeite_baixo(load(DECO % 13), Vector2(120, 520), 30.0);
-	enfeite_baixo(load(DECO % 12), Vector2(450, 540), 30.0);
+		ponto(pos, "Canteiro", painel_do_canteiro.bind(i), 80.0);
 
 func painel_do_canteiro(i: int):
 	painel.abrir_canteiro(i);
 
-func montar_cozinha():
-	cozinha = sprite(COZINHA, POS_COZINHA, 46.0);
-	cozinha.hframes = 4;
-	obstaculo(POS_COZINHA + Vector2(0, -8), Vector2(70, 26));
-	ponto(POS_COZINHA + Vector2(0, 30), "Cozinha", func(): painel.abrir_cozinha(), 120.0);
+#Cercas da arte, com colisão, de "de" para a direita
+func cerca(nomes: Array, de: float, y: float):
+	var x = de;
+	for nome in nomes:
+		var s = peca(nome, Vector2(x, y), Vector2(0.0, 1.0));
+		x += s.texture.get_width() - 4;
+	obstaculo(Vector2((de + x) / 2.0, y - 8), Vector2(x - de, 14));
+
+func montar_cercas():
+	#Dos dois lados da casa, atrás dos canteiros
+	cerca(["cerca"], 150, 256);
+	cerca(["cerca", "cerca_curta"], 806, 256);
+	#Abaixo dos canteiros, com a passagem da trilha
+	cerca(["cerca_longa", "cerca_curta"], 150, 472);
+	cerca(["cerca_longa", "cerca_curta"], 617, 472);
 
 func montar_saida():
-	sprite(load(DECO % 17), POS_PLACA, 52.0);
-	obstaculo(POS_PLACA + Vector2(0, -4), Vector2(16, 10));
-	ponto(Vector2(1060, PONTE_Y), "Expedição", func(): painel.abrir_saida(), 80.0);
+	peca("placa", Vector2(649, 588));
+	obstaculo(Vector2(649, 584), Vector2(20, 10));
+	ponto(Vector2(TRILHA_X, 590), "Expedição", func(): painel.abrir_saida(), 80.0);
+
+#Gramado: fogueira acesa, troncos para sentar e o espantalho
+func montar_gramado():
+	var fogueira = Sprite2D.new();
+	fogueira.texture = load(FOGUEIRA);
+	fogueira.position = POS_FOGUEIRA;
+	fogueira.offset = Vector2(0, -fogueira.texture.get_height() / 2.0 + 4.0);
+	add_child(fogueira);
+	obstaculo(POS_FOGUEIRA + Vector2(0, -6), Vector2(40, 16));
+	montar_chamas(POS_FOGUEIRA + Vector2(0, -10));
+	for d in [["tronco_1", Vector2(196, 548)], ["tronco_2", Vector2(196, 618)], ["tronco_pequeno", Vector2(300, 622)]]:
+		peca(d[0], d[1]);
+		obstaculo(d[1] + Vector2(0, -8), Vector2(40, 12));
+	peca("espantalho", Vector2(304, 546));
+	obstaculo(Vector2(304, 542), Vector2(14, 10));
+	for d in [["capim", Vector2(170, 590)], ["mato", Vector2(330, 590)], ["mato_2", Vector2(236, 512)]]:
+		peca(d[0], d[1], Vector2(0.5, 1.0), -1);
+
+func arvore(nome: String, pes: Vector2):
+	peca(nome, pes);
+	if AREA_LIVRE.has_point(pes):
+		obstaculo(pes + Vector2(0, -6), Vector2(26, 14));
+
+func montar_arvores_e_lagos():
+	peca("lago_pequeno", Vector2(156, 176), Vector2(0.5, 1.0), -1);
+	peca("lago", Vector2(930, 192), Vector2(0.5, 1.0), -1);
+	for d in [
+		["pinheiro_grande", Vector2(50, 150)], ["pinheiro", Vector2(250, 170)], ["pinheiro_medio", Vector2(330, 120)],
+		["pinheiro_duplo", Vector2(780, 160)], ["pinheiro_trio", Vector2(1100, 70)], ["pinheiro_medio", Vector2(1060, 190)],
+		["pinheiro", Vector2(40, 290)], ["pinheiro_grande", Vector2(30, 420)], ["pinheiro", Vector2(50, 550)], ["pinheiro_grande", Vector2(30, 680)],
+		["pinheiro", Vector2(1110, 300)], ["pinheiro_grande", Vector2(1125, 430)], ["pinheiro", Vector2(1105, 560)], ["pinheiro_grande", Vector2(1125, 690)],
+		["pinheiro_pequeno", Vector2(100, 220)], ["pinheiro_pequeno", Vector2(1060, 250)],
+	]:
+		arvore(d[0], d[1]);
 
 func montar_enfeites():
-	for pos in [Vector2(110, 330), Vector2(480, 150), Vector2(600, 540), Vector2(960, 530), Vector2(130, 150)]:
-		var arvore = ARVORE.instantiate();
-		arvore.position = pos;
-		add_child(arvore);
-	for d in [[8, Vector2(560, 300)], [9, Vector2(880, 420)], [10, Vector2(150, 420)], [3, Vector2(820, 180)], [2, Vector2(1000, 420)], [7, Vector2(560, 450)]]:
-		enfeite_baixo(load(DECO % d[0]), d[1], 20.0);
+	#Em pé (com colisão): carrinho e saco
+	for d in [["carrinho", Vector2(482, 590), Vector2(50, 14)], ["saco", Vector2(1006, 318), Vector2(22, 10)]]:
+		peca(d[0], d[1]);
+		obstaculo(d[1] + Vector2(0, -6), d[2]);
+	#No chão (sem colisão, o player passa por cima)
+	for d in [
+		["abobora_1", Vector2(420, 520)], ["abobora_3", Vector2(378, 570)], ["abobora_1", Vector2(797, 520)],
+		["abobora_3", Vector2(980, 510)], ["abobora_2", Vector2(900, 560)], ["abobora_2", Vector2(758, 592)],
+		["moita_2", Vector2(500, 512)], ["moita_1", Vector2(860, 512)], ["moita_4", Vector2(463, 628)], ["moita_1", Vector2(705, 628)],
+		["moita_3", Vector2(128, 290)], ["moita_grande", Vector2(1040, 290)], ["moita_3", Vector2(1040, 600)],
+		["cogumelo", Vector2(118, 450)], ["cogumelo", Vector2(702, 510)], ["cogumelos", Vector2(840, 630)],
+		["cesta_frutas", Vector2(248, 440)], ["regador", Vector2(518, 440)], ["cesta", Vector2(912, 292)],
+		["mato", Vector2(945, 610)], ["mato_2", Vector2(1010, 630)], ["planta_4", Vector2(1060, 480)], ["planta_1", Vector2(100, 520)],
+		["capim", Vector2(1000, 175)], ["capim", Vector2(205, 170)], ["pedras", Vector2(120, 185)],
+	]:
+		peca(d[0], d[1], Vector2(0.5, 1.0), -1);
+
+#Fogo de partículas por cima da fogueira (a arte vem apagada)
+func montar_chamas(pos: Vector2):
+	var fogo = CPUParticles2D.new();
+	fogo.position = pos;
+	fogo.amount = 26;
+	fogo.lifetime = 0.7;
+	fogo.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE;
+	fogo.emission_rect_extents = Vector2(9, 2);
+	fogo.direction = Vector2(0, -1);
+	fogo.spread = 12.0;
+	fogo.gravity = Vector2(0, -40);
+	fogo.initial_velocity_min = 18.0;
+	fogo.initial_velocity_max = 36.0;
+	fogo.scale_amount_min = 3.0;
+	fogo.scale_amount_max = 6.0;
+	var cores = Gradient.new();
+	cores.colors = PackedColorArray([Color(1, 0.95, 0.5, 1), Color(1, 0.55, 0.1, 0.9), Color(0.7, 0.15, 0.05, 0)]);
+	cores.offsets = PackedFloat32Array([0.0, 0.45, 1.0]);
+	fogo.color_ramp = cores;
+	#Por cima das pedras da fogueira
+	fogo.z_index = 1;
+	add_child(fogo);
 
 func montar_aviso():
 	aviso = Label.new();
@@ -243,7 +331,6 @@ func ponto_mais_perto():
 
 func _process(delta):
 	tempo += delta;
-	cozinha.frame = int(tempo * 7.0) % 4;
 	#Canteiro pronto pisca de leve
 	for i in plantas.size():
 		plantas[i].modulate = Color(1, 1, 1) if not Progresso.pronto(i) else Color(1, 1, 1).lerp(Color(1.4, 1.3, 0.8), 0.5 + 0.5 * sin(tempo * 4.0));
@@ -254,11 +341,11 @@ func _process(delta):
 		aviso.position = perto.pos + Vector2(-100, -perto.altura);
 		if Input.is_action_just_pressed("habilidade") and not painel.aberto():
 			perto.acao.call();
-	#Pisou na ponte: pergunta se quer partir
-	var agora = player.global_position.x > AREA_LIVRE.end.x + 4;
-	if agora and not na_ponte and not painel.aberto():
+	#Desceu a trilha até a beira da tela: pergunta se quer partir
+	var agora = player.global_position.y > AREA_LIVRE.end.y + 4;
+	if agora and not na_saida and not painel.aberto():
 		painel.abrir_saida();
-	na_ponte = agora;
+	na_saida = agora;
 
 func atualizar():
 	for i in plantas.size():
@@ -273,4 +360,5 @@ func partir():
 	Progresso.iniciar_expedicao();
 	get_tree().paused = false;
 	GameManager.reset();
+	GameManager.fase_atual = Progresso.fase_inicial;
 	get_tree().change_scene_to_file(CENA_EXPEDICAO);

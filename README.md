@@ -7,13 +7,14 @@ Paladin VS Goblins é um emocionante jogo que desafia os jogadores a eliminar o 
 - Hordas que crescem com o tempo, em ondas.
 - Goblins com tocha, goblins TNT que arremessam dinamite à distância, pawns e ovelhas.
 - **Invasor:** a partir da fase 2, um goblin gigante e avermelhado pode aparecer a qualquer momento. Esquive da investida marcada no chão e derrote-o para ganhar ouro e um equipamento.
-- **Chefe:** nas fases 5, 10, 15... o Rei goblin chega. Saia dos círculos vermelhos, bata quando ele parar e derrote-o para terminar a fase. Se passarem 5 minutos, ele entra em fúria.
+- **Chefes:** nas fases 5, 10, 15... um chefe sorteado chega. O **Rei goblin** marca círculos vermelhos e joga dinamites; o **Xamã goblin** luta de longe com bolas e círculos de fogo, chama goblins e some quando você chega perto. Derrote-o para terminar a fase; se passarem 5 minutos, ele entra em fúria.
+- **Vidas:** cada expedição tem 3 vidas. Morrendo, você volta ao acampamento, recua uma fase e perde o que achou nela; sem vidas, recomeça da fase 1. Voltar ao acampamento depois de vencer uma fase guarda o ponto: a próxima expedição começa na fase seguinte.
 - Goblin TNT pegando fogo pode **explodir** e ferir todos em volta, inclusive você.
 - **Casas dos goblins** que soltam inimigos sem parar: destrua-as para frear a horda, mas cuidado com os **reparadores**, que tentam reconstruí-las.
 - **Três personagens:** o paladino luta de perto e tem o ritual sagrado; o arqueiro ataca de longe e tem a chuva de flechas; o Artificer usa adaga, tem um corvo mecânico que ataca sozinho e monta robozinhos.
 - **Habilidades (tecla E):** anjos dourados que lutam ao lado do paladino, cortina de fumaça do arqueiro que atordoa, e óleo inflamável do Artificer que deixa lento e pega fogo.
 - **Fogo:** os golpes dos goblins põem fogo no jogador; rolar apaga.
-- **Acampamento:** entre as expedições, plante sementes que caem dos goblins, colha e cozinhe pratos que dão bônus para a próxima expedição (vida, velocidade, dano ou regeneração). O progresso fica salvo.
+- **Acampamento:** entre as expedições, plante sementes de milho, cenoura e nabo que caem dos goblins, colha e cozinhe pratos que dão bônus para a próxima expedição (vida, velocidade, dano ou regeneração). O progresso fica salvo.
 - **Passivas:** o paladino recebe 15% menos dano, as flechas do arqueiro causam 10% mais dano e, com o Artificer, carne e poção rendem 30% a mais e os upgrades custam 5% menos (no mínimo 1 de ouro).
 - **Baú em cada fase** com armas, anéis e acessórios: use um de cada tipo e guarde os outros na mochila.
 - **Esquiva:** role para atravessar a horda sem tomar dano. A cada fase os inimigos têm mais vida e dano.
@@ -75,7 +76,9 @@ No menu principal (botão **Volume**) ou na pausa (**ESC**) é possível ajustar
 ### Arte
 - **[Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords)** — por **Pixel Frog**. Personagens (paladino, goblins com tocha, goblins TNT, pawns, ovelhas), construções, terreno, árvores, pedras na água, recursos (ouro, bife), efeitos (explosão, fogo, caveira) e elementos de interface (botões, banners, fitas). Pacotes usados: *Tiny Swords (Update 010)*; o *Tiny Swords (Free Pack)* foi consultado como referência.
   Consulte a página do pacote para os termos de uso: o pacote pode ser usado em projetos, mas os arquivos de arte em si não devem ser revendidos ou redistribuídos como pacote de assets.
-- **Artificer, corvo mecânico, robozinhos, anjos, cambalhotas do paladino e do arqueiro, coroa do Rei goblin e arte do acampamento (plantas, canteiro, cozinha, sementes)** — arte própria do projeto, desenhada para combinar com o Tiny Swords (`tools/gerar_artificer.py`, `tools/gerar_rolagens.py` e `tools/gerar_acampamento.py`).
+- **Artificer, corvo mecânico, robozinhos, anjos, cambalhotas do paladino e do arqueiro, coroa do Rei goblin e ícones dos pratos** — arte própria do projeto, desenhada para combinar com o Tiny Swords (`tools/gerar_artificer.py`, `tools/gerar_rolagens.py` e `tools/gerar_acampamento.py`).
+- **Arte do acampamento** (casa, cozinha, canteiros e plantas, árvores, lagos, cercas e enfeites) — folha feita pelo Wilson (`tools/arte_acampamento/`), recortada por `tools/recortar_acampamento.py`.
+- **Fogueira do acampamento** — *Tiny Neighbors: Garden Expedition*, de PtDesigns (CC0), com a paleta do Tiny Swords (`tools/gerar_acampamento_cozy.py`).
 - **Pixel Art Food Pack** — ícones do pão, da sopa de cenoura, do ensopado e da torta. Não incluído no repositório.
 - **[Particle Pack](https://kenney.nl/assets/particle-pack)** — por **Kenney** (kenney.nl). Licença **CC0** (domínio público). Texturas `circle_03`, `light_02` e `magic_02`, usadas no efeito do ritual sagrado.
 
@@ -106,7 +109,7 @@ Sua contribuição é muito importante! Agradecemos por suas sugestões e feedba
 ## Licença
 O código deste projeto está licenciado sob a Licença Pública, permitindo que você jogue e compartilhe à vontade!
 
-Os recursos de terceiros mantêm as suas próprias licenças (veja **Créditos e fontes** acima): Tiny Swords (Pixel Frog), Pixel Art Food Pack, Particle Pack (Kenney, CC0), músicas geradas no Suno e a Godot Engine (MIT).
+Os recursos de terceiros mantêm as suas próprias licenças (veja **Créditos e fontes** acima): Tiny Swords (Pixel Frog), Pixel Art Food Pack, Tiny Neighbors (PtDesigns, CC0), Particle Pack (Kenney, CC0), músicas geradas no Suno e a Godot Engine (MIT).
 
 ## Contato
 Para mais informações ou feedback, sinta-se à vontade para entrar em contato pelo LinkedIn:  

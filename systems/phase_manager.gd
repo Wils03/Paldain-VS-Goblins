@@ -33,8 +33,13 @@ const GROUP = "phase_manager";
 @export var invasor_ate: float = 120.0;
 
 @export_category("Chefe")
-#Chefe das fases múltiplas de "chefe_a_cada" (vazio = sem chefes)
-@export var chefe_scene: PackedScene = preload("res://Enimes/rei_goblin.tscn");
+#Chefes possíveis: em cada fase múltipla de "chefe_a_cada" um deles é sorteado
+#(lista vazia = sem chefes)
+@export var chefes: Array[PackedScene] = [preload("res://Enimes/rei_goblin.tscn"), preload("res://Enimes/xama_goblin.tscn")];
+#Chefe sorteado para a fase atual
+var chefe_scene: PackedScene = null;
+#Nome dele, para o título do fim da fase (o chefe já foi embora)
+var nome_do_chefe: String = "";
 @export var chefe_a_cada: int = 5;
 #Segundos desde o começo da fase até ele aparecer
 @export var chefe_chega_em: float = 6.0;
@@ -132,6 +137,8 @@ func aproximar_chefe(inimigo: Chefe):
 func preparar_chefe():
 	chefe = null;
 	chefe_caiu = false;
+	if eh_fase_de_boss(GameManager.fase_atual):
+		chefe_scene = chefes.pick_random();
 	momento_chefe = chefe_chega_em;
 	limitar_inimigos(inimigos_com_chefe if eh_fase_de_boss(GameManager.fase_atual) else 100);
 
@@ -153,6 +160,7 @@ func cuidar_do_chefe():
 func chefe_derrotado(quem: Chefe):
 	if quem != chefe or chefe_caiu: return
 	chefe_caiu = true;
+	nome_do_chefe = quem.nome.trim_suffix(" enfurecido");
 	tempo_restante = tempo_do_premio;
 	limitar_inimigos(0);
 	expulsar_goblins(quem);
@@ -230,7 +238,7 @@ func duracao_da_fase(fase: int) -> float:
 	return duracao_fase_boss if eh_fase_de_boss(fase) else duracao_fase;
 
 func eh_fase_de_boss(fase: int) -> bool:
-	return chefe_scene != null and chefe_a_cada > 0 and fase % chefe_a_cada == 0;
+	return not chefes.is_empty() and chefe_a_cada > 0 and fase % chefe_a_cada == 0;
 
 #Texto do tempo que falta na fase, ex.: "02:13"
 func tempo_restante_texto() -> String:
@@ -240,8 +248,9 @@ func tempo_restante_texto() -> String:
 #FIM DA FASE
 func terminar_fase():
 	tempo_restante = 0.0;
-	Progresso.fase_concluida(GameManager.fase_atual);
+	#Primeiro recolhe o que ficou no chão: as sementes contam para a fase vencida
 	limpar_mapa();
+	Progresso.fase_concluida(GameManager.fase_atual);
 	voltar_player_ao_inicio();
 	perguntar_se_volta();
 
@@ -251,13 +260,13 @@ func perguntar_se_volta():
 	get_tree().paused = true;
 	var escolha = EscolhaChefe.new();
 	get_tree().current_scene.add_child(escolha);
-	var titulo = "O Rei goblin caiu!" if eh_fase_de_boss(GameManager.fase_atual) and chefe_caiu else "Fase %d vencida!" % GameManager.fase_atual;
+	var titulo = "O %s caiu!" % nome_do_chefe if eh_fase_de_boss(GameManager.fase_atual) and chefe_caiu else "Fase %d vencida!" % GameManager.fase_atual;
 	escolha.abrir(titulo, GameManager.fase_atual + 1, Progresso.sementes_da_expedicao);
 	escolha.continuar.connect(abrir_loja);
 	escolha.voltar.connect(voltar_ao_acampamento);
 
 func voltar_ao_acampamento():
-	Progresso.concluir_expedicao(true);
+	Progresso.voltar_vencendo(GameManager.fase_atual);
 	get_tree().paused = false;
 	GameManager.reset();
 	get_tree().change_scene_to_file(Acampamento.CENA);

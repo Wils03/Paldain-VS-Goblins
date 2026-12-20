@@ -15,14 +15,15 @@ const ARQUIVO = "user://progresso.cfg";
 #Rodando testes (--script), grava em outro arquivo (um por processo, apagado ao
 #sair) para não mexer no jogo de verdade
 const ARQUIVO_TESTE = "user://progresso_teste_%d.cfg";
-const CANTEIROS = 4;
+const CANTEIROS = 8;
 
 #fases = fases vencidas até poder colher; colheita = quantas saem do canteiro
 #(e mais uma semente de volta, para a horta nunca parar)
+#Os ids "trigo" e "pimenta" ficaram dos saves antigos: aparecem como milho e nabo
 const SEMENTES = {
-	"trigo": {"nome": "Trigo", "fases": 2, "colheita": 3},
+	"trigo": {"nome": "Milho", "fases": 2, "colheita": 3},
 	"cenoura": {"nome": "Cenoura", "fases": 3, "colheita": 2},
-	"pimenta": {"nome": "Pimenta", "fases": 4, "colheita": 2},
+	"pimenta": {"nome": "Nabo", "fases": 4, "colheita": 2},
 };
 const ORDEM_SEMENTES = ["trigo", "cenoura", "pimenta"];
 #Chance de cada semente no saquinho que cai dos goblins
@@ -31,15 +32,15 @@ const PESO_SEMENTE = {"trigo": 5, "cenoura": 3, "pimenta": 2};
 #Bônus: vida (soma na vida máxima), velocidade e dano (fração a mais),
 #regeneracao (segundos para recuperar 1 de vida)
 const PRATOS = {
-	"pao": {"nome": "Pão de trigo", "receita": {"trigo": 2}, "efeito": "vida máxima +20", "vida": 20.0},
+	"pao": {"nome": "Pão de milho", "receita": {"trigo": 2}, "efeito": "vida máxima +20", "vida": 20.0},
 	"sopa": {"nome": "Sopa de cenoura", "receita": {"cenoura": 2, "trigo": 1}, "efeito": "velocidade +12%", "velocidade": 0.12},
-	"ensopado": {"nome": "Ensopado picante", "receita": {"pimenta": 2, "cenoura": 1}, "efeito": "dano +15%", "dano": 0.15},
+	"ensopado": {"nome": "Ensopado de nabo", "receita": {"pimenta": 2, "cenoura": 1}, "efeito": "dano +15%", "dano": 0.15},
 	"torta": {"nome": "Torta da colheita", "receita": {"trigo": 2, "cenoura": 1, "pimenta": 1}, "efeito": "recupera 1 de vida a cada 3 s", "regeneracao": 3.0},
 };
 const ORDEM_PRATOS = ["pao", "sopa", "ensopado", "torta"];
 
-#Ícones de 32 px em Acampamento/itens.png: sacos de semente, colheitas e pratos
-const ITENS = preload("res://Acampamento/itens.png");
+#Ícones de 32 px (tools/recortar_acampamento.py): sacos de semente, colheitas e pratos
+const ITENS = preload("res://Acampamento/sitio/itens.png");
 const COLUNA_ICONE = {
 	"semente_trigo": 0, "semente_cenoura": 1, "semente_pimenta": 2,
 	"trigo": 3, "cenoura": 4, "pimenta": 5,
@@ -61,6 +62,14 @@ var prato_da_expedicao: String = "";
 var em_expedicao: bool = false;
 #Sementes achadas nesta expedição, ainda não guardadas
 var sementes_da_expedicao: Dictionary = {};
+#Sementes achadas na fase em andamento: só passam para a expedição quando ela
+#é vencida (morrendo, elas se perdem)
+var sementes_da_fase: Dictionary = {};
+#Fase em que a próxima expedição começa (voltar ao acampamento guarda o ponto)
+var fase_inicial: int = 1;
+#Vidas: cada morte volta ao acampamento e recua uma fase; sem vidas, recomeça da fase 1
+const VIDAS = 3;
+var vidas: int = VIDAS;
 #Recordes. fases_vencidas também é o relógio da horta
 var fases_vencidas: int = 0;
 var expedicoes: int = 0;
@@ -98,6 +107,8 @@ func comecar_do_zero():
 	em_expedicao = false;
 	sementes_da_expedicao = {};
 	fases_vencidas = 0;
+	fase_inicial = 1;
+	vidas = VIDAS;
 	expedicoes = 0;
 	melhor_fase = 0;
 
@@ -115,6 +126,8 @@ func carregar():
 	fases_vencidas = int(config.get_value("recordes", "fases_vencidas", 0));
 	expedicoes = int(config.get_value("recordes", "expedicoes", 0));
 	melhor_fase = int(config.get_value("recordes", "melhor_fase", 0));
+	fase_inicial = maxi(1, int(config.get_value("expedicao", "fase_inicial", 1)));
+	vidas = clampi(int(config.get_value("expedicao", "vidas", VIDAS)), 1, VIDAS);
 
 func salvar():
 	var config = ConfigFile.new();
@@ -126,6 +139,8 @@ func salvar():
 	config.set_value("recordes", "fases_vencidas", fases_vencidas);
 	config.set_value("recordes", "expedicoes", expedicoes);
 	config.set_value("recordes", "melhor_fase", melhor_fase);
+	config.set_value("expedicao", "fase_inicial", fase_inicial);
+	config.set_value("expedicao", "vidas", vidas);
 	config.save(arquivo);
 
 func apagar_tudo():
@@ -207,11 +222,12 @@ func iniciar_expedicao():
 	prato_escolhido = "";
 	em_expedicao = true;
 	sementes_da_expedicao = {};
+	sementes_da_fase = {};
 	expedicoes += 1;
 	salvar();
 
 func pegar_semente(id: String, n: int = 1):
-	sementes_da_expedicao[id] = quantidade(sementes_da_expedicao, id) + n;
+	sementes_da_fase[id] = quantidade(sementes_da_fase, id) + n;
 
 func sortear_semente() -> String:
 	var total = 0;
@@ -224,20 +240,42 @@ func sortear_semente() -> String:
 
 #Cada fase vencida conta para a horta e para o recorde
 func fase_concluida(fase: int):
+	for id in sementes_da_fase:
+		sementes_da_expedicao[id] = quantidade(sementes_da_expedicao, id) + sementes_da_fase[id];
+	sementes_da_fase = {};
 	fases_vencidas += 1;
 	melhor_fase = maxi(melhor_fase, fase);
 	salvar();
 
-#Fim da expedição. venceu = voltou depois do chefe (leva tudo); senão leva a metade.
+#Volta ao acampamento depois de vencer a fase: leva tudo e a próxima expedição
+#começa na fase seguinte
+func voltar_vencendo(fase: int) -> Dictionary:
+	fase_inicial = fase + 1;
+	return concluir_expedicao(true);
+
+#Morreu (ou desistiu) na fase: perde o que achou nela. Com vidas sobrando, leva
+#o resto e recua uma fase; na última vida leva a metade e recomeça da fase 1
+func morrer(fase: int) -> Dictionary:
+	sementes_da_fase = {};
+	vidas -= 1;
+	if vidas > 0:
+		fase_inicial = maxi(1, fase - 1);
+		return concluir_expedicao(true);
+	vidas = VIDAS;
+	fase_inicial = 1;
+	return concluir_expedicao(false);
+
+#Fim da expedição. inteira = leva todas as sementes; senão leva a metade.
 #Devolve {semente: [guardadas, achadas]}
-func concluir_expedicao(venceu: bool) -> Dictionary:
+func concluir_expedicao(inteira: bool) -> Dictionary:
 	var resultado = {};
 	for id in sementes_da_expedicao:
 		var achadas: int = sementes_da_expedicao[id];
-		var guardadas: int = achadas if venceu else achadas / 2;
+		var guardadas: int = achadas if inteira else achadas / 2;
 		sementes[id] = quantidade(sementes, id) + guardadas;
 		resultado[id] = [guardadas, achadas];
 	sementes_da_expedicao = {};
+	sementes_da_fase = {};
 	em_expedicao = false;
 	prato_da_expedicao = "";
 	salvar();
