@@ -7,6 +7,9 @@ extends CharacterBody2D
 @export var death_prefab: PackedScene
 var damage_digit_prefab: PackedScene
 
+#Tomou um golpe do fogo (arma flamejante) e sobreviveu
+signal queimou;
+
 @export_category("Drops")
 @export var drop_chance: float = 0.5;
 #Drops extras, cada um sorteado à parte com a sua chance
@@ -54,12 +57,14 @@ static var grid_frame: int = -1;
 
 #Multiplicador do dano na fase em que nasceu (definido no PhaseManager)
 var fator_dano: float = 1.0;
+var fator_vida: float = 1.0;
 
 func _ready():
 	damage_digit_prefab = preload("res://Misc/damage_digit.tscn")
 	var fases = get_tree().get_first_node_in_group(PhaseManager.GROUP);
 	if fases:
-		health = roundf(health * fases.fator_vida());
+		fator_vida = fases.fator_vida();
+		health = roundf(health * fator_vida);
 		fator_dano = fases.fator_dano();
 
 static func rebuild_grid(tree: SceneTree):

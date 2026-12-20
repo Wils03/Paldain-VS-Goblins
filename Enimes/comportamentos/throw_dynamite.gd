@@ -10,6 +10,16 @@ extends Node
 @export var dynamite_scene: PackedScene;
 @export var dynamite_damage: int = 5;
 
+@export_category("Pegando fogo")
+#A cada segundo queimando, chance de o fogo acender as dinamites que ele carrega
+@export_range(0, 100, 5, "suffix:%") var chance_explodir: int = 20;
+@export var raio_explosao: float = 110.0;
+@export var dano_explosao_player: int = 15;
+@export var dano_explosao_inimigos: int = 40;
+#Tempo entre acender e explodir (dá para correr)
+@export var tempo_pavio: float = 0.8;
+var pavio_aceso: bool = false;
+
 #Frame da animação "Throw" em que a dinamite sai da mão
 const THROW_RELEASE_FRAME = 4;
 
@@ -26,6 +36,27 @@ func _ready():
 	sprite.animation_finished.connect(on_animation_finished);
 	#Evitar que todos os goblins arremessem ao mesmo tempo
 	cooldown = randf_range(0.5, throw_cooldown);
+	enemy.queimou.connect(on_queimou);
+
+func on_queimou():
+	if not pavio_aceso and randf() * 100.0 < chance_explodir:
+		acender_pavio();
+
+#O círculo vermelho acompanha o goblin; morto antes da hora, explode onde caiu
+func acender_pavio():
+	if not dynamite_scene: return
+	pavio_aceso = true;
+	var bomba = dynamite_scene.instantiate();
+	bomba.portador = enemy;
+	bomba.start_position = enemy.position;
+	bomba.target_position = enemy.position;
+	bomba.flight_time = tempo_pavio;
+	bomba.explosion_radius = raio_explosao;
+	bomba.damage_amout = roundi(dano_explosao_player * enemy.fator_dano);
+	#Acompanha a vida dos inimigos, que cresce a cada fase
+	bomba.dano_nos_inimigos = roundi(dano_explosao_inimigos * enemy.fator_vida);
+	enemy.get_parent().add_child(bomba);
+	Sfx.play("dynamite_fuse");
 
 func _physics_process(delta):
 	#Iginorar GameOver

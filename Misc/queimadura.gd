@@ -31,7 +31,10 @@ func _process(delta):
 	if ate_o_proximo > 0.0: return
 	ate_o_proximo += 1.0;
 	golpes_restantes -= 1;
-	get_parent().damage(dano);
+	var enemy = get_parent();
+	enemy.damage(dano);
+	if not enemy.is_queued_for_deletion():
+		enemy.queimou.emit();
 	if golpes_restantes <= 0:
 		#Solta o nome: um golpe neste mesmo quadro cria um fogo novo
 		name = "QueimaduraApagada";
