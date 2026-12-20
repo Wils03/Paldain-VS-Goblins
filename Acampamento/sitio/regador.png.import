@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhft8xyagtvkc"
-path="res://.godot/imported/cozinha.png-97906f4f1923067893aa76efeea18618.ctex"
+uid="uid://cr2d851mcbag0"
+path="res://.godot/imported/regador.png-12f3f2b0d75618f9ef883c0dda839432.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Acampamento/cozinha.png"
-dest_files=["res://.godot/imported/cozinha.png-97906f4f1923067893aa76efeea18618.ctex"]
+source_file="res://Acampamento/sitio/regador.png"
+dest_files=["res://.godot/imported/regador.png-12f3f2b0d75618f9ef883c0dda839432.ctex"]
 
 [params]
 

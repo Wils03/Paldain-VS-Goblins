@@ -201,7 +201,7 @@ func abrir_casa():
 func desenhar_casa():
 	titulo("Casa");
 	var ficha = Personagens.ficha(Settings.personagem);
-	texto_livre("Personagem: %s\nExpedições: %d   Fases vencidas: %d   Melhor fase: %d" % [ficha.nome, Progresso.expedicoes, Progresso.fases_vencidas, Progresso.melhor_fase]);
+	texto_livre("Personagem: %s\nExpedições: %d   Fases vencidas: %d   Melhor fase: %d\nPróxima expedição: fase %d   Vidas: %d de %d" % [ficha.nome, Progresso.expedicoes, Progresso.fases_vencidas, Progresso.melhor_fase, Progresso.fase_inicial, Progresso.vidas, Progresso.VIDAS]);
 	conteudo.add_child(linha([botao("Trocar personagem", trocar_personagem), botao("Menu principal", ir_ao_menu), botao("Fechar", fechar)]));
 
 func trocar_personagem():
@@ -302,7 +302,8 @@ func desenhar_saida():
 		conteudo.add_child(linha([icone(escolhido, 40), rotulo("%s: %s" % [Progresso.PRATOS[escolhido].nome, Progresso.PRATOS[escolhido].efeito], 18, COR_OK)]));
 	else:
 		texto_livre("Você não comeu nada. Passe na cozinha para ganhar um bônus.");
-	texto_livre("O Rei goblin espera na fase 5. Vencendo, dá para voltar com todas as sementes; morrendo, fica só a metade.", 17);
+	texto_livre("Começa na fase %d. Vidas: %d de %d." % [Progresso.fase_inicial, Progresso.vidas, Progresso.VIDAS], 18);
+	texto_livre("A cada 5 fases aparece um chefe sorteado. Morrendo, você perde o que achou na fase, volta aqui e recua uma fase; sem vidas, recomeça da fase 1 com metade das sementes.", 16);
 	conteudo.add_child(linha([botao("Partir", partir), botao("Ficar", fechar)]));
 
 func partir():

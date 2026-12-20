@@ -56,6 +56,6 @@ func go_to_menu():
 	get_tree().paused = false;
 	#Abandonar a expedição conta como derrota: fica só a metade das sementes
 	if Progresso.em_expedicao:
-		Progresso.concluir_expedicao(false);
+		Progresso.morrer(GameManager.fase_atual);
 	GameManager.reset();
 	get_tree().change_scene_to_file(MENU_SCENE);

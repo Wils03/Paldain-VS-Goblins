@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dl4cgj2evfnhf"
-path="res://.godot/imported/canteiro.png-9443e086fff362b9302cdc2ddc8d3498.ctex"
+uid="uid://c88vb4llebqoa"
+path="res://.godot/imported/planta_1.png-dfc817c3b36771937e185b9f3d0148c7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Acampamento/canteiro.png"
-dest_files=["res://.godot/imported/canteiro.png-9443e086fff362b9302cdc2ddc8d3498.ctex"]
+source_file="res://Acampamento/sitio/planta_1.png"
+dest_files=["res://.godot/imported/planta_1.png-dfc817c3b36771937e185b9f3d0148c7.ctex"]
 
 [params]
 

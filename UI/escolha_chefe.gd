@@ -35,7 +35,7 @@ func abrir(texto_titulo: String, proxima_fase: int, sementes: Dictionary):
 	var achadas = 0;
 	for id in sementes: achadas += sementes[id];
 	var texto = Label.new();
-	texto.text = "Voltar ao acampamento guarda as %d sementes achadas.\nContinuar abre a loja e segue para a fase %d, mas morrer depois guarda só a metade." % [achadas, proxima_fase];
+	texto.text = "Voltar ao acampamento guarda as %d sementes achadas.\nContinuar abre a loja e segue para a fase %d, mas morrer perde o que achar na fase e gasta uma vida." % [achadas, proxima_fase];
 	texto.add_theme_font_size_override("font_size", 18);
 	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;
 	texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;
