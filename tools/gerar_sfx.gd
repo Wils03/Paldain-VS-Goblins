@@ -38,6 +38,9 @@ func _initialize():
 	save("chest_open", chest_open(), 0.65)
 	save("item_equip", item_equip(), 0.5)
 	save("dodge", dodge(), 0.5)
+	save("invader_alert", invader_alert(), 0.8)
+	save("invader_charge", invader_charge(), 0.7)
+	save("invader_death", invader_death(), 0.9)
 	quit()
 
 #region SÍNTESE BÁSICA
@@ -316,6 +319,26 @@ func dodge() -> PackedFloat32Array:
 	# Sopro curto do corpo girando e o toque no chão
 	var sopro = envelope(highpass(lowpass(noise(0.24), 900.0, 3800.0), 350.0), 0.06, 1.6)
 	return mix(sopro, gain(envelope(tone(0.07, 150.0, 70.0, "triangle"), 0.001, 2.0), 0.6), 0.2)
+
+func invader_alert() -> PackedFloat32Array:
+	# Trompa grave de guerra, dois toques
+	var b = buffer(0.1)
+	for k in 2:
+		var dura = 0.45 + k * 0.45
+		var trompa = mix(tone(dura, 82.0, 78.0, "square", 5.0, 0.02), gain(tone(dura, 123.0, 117.0, "triangle"), 0.8))
+		b = mix(b, envelope(lowpass(trompa, 1400.0, 600.0), 0.05, 1.0), k * 0.5)
+	return b
+
+func invader_charge() -> PackedFloat32Array:
+	# Rosnado subindo enquanto toma impulso
+	var rosnado = envelope(lowpass(tone(0.7, 70.0, 190.0, "square", 28.0, 0.12), 700.0, 2200.0), 0.12, 0.7)
+	return mix(rosnado, gain(envelope(lowpass(noise(0.7), 300.0, 1600.0), 0.3, 0.8), 0.4))
+
+func invader_death() -> PackedFloat32Array:
+	# Urro descendo e o corpo pesado caindo
+	var urro = envelope(lowpass(tone(0.8, 240.0, 48.0, "square", 18.0, 0.1), 2400.0, 400.0), 0.01, 1.2)
+	var queda = mix(envelope(tone(0.35, 90.0, 35.0, "triangle"), 0.001, 1.8), gain(envelope(lowpass(noise(0.3), 900.0, 150.0), 0.001, 2.0), 0.7))
+	return mix(urro, queda, 0.6)
 
 func ui_confirm() -> PackedFloat32Array:
 	var a = envelope(tone(0.07, 660.0, 660.0, "square"), 0.002, 0.6)

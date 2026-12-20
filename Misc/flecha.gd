@@ -21,6 +21,7 @@ func _ready():
 	if queimadura > 0.0:
 		$Sprite2D.self_modulate = Color(1.0, 0.55, 0.2);
 	body_entered.connect(on_body_entered);
+	area_entered.connect(on_area_entered);
 
 func _physics_process(delta):
 	var passo = velocidade * delta;
@@ -30,6 +31,11 @@ func _physics_process(delta):
 	modulate.a = clampf((alcance - percorrido) / 60.0, 0.0, 1.0);
 	if percorrido >= alcance:
 		queue_free();
+
+#Inimigos altos (o invasor) têm uma área do tamanho do corpo: acerta no peito também
+func on_area_entered(area: Area2D):
+	if area.is_in_group("corpo_inimigo"):
+		on_body_entered(area.get_parent());
 
 func on_body_entered(body: Node2D):
 	if acertou or body.is_queued_for_deletion(): return
