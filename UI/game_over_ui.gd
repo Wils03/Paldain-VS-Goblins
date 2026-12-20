@@ -3,6 +3,9 @@ extends CanvasLayer
 
 const MENU_SCENE = "res://UI/main_menu.tscn";
 
+#Sementes guardadas desta expedição (morrendo, fica a metade)
+var resultado: Dictionary = {};
+
 @onready var time_label: Label = %TimeLabel
 @onready var monster_label: Label = %MonsterLabel
 @onready var retry_button: Button = %RetryButton
@@ -12,15 +15,26 @@ const MENU_SCENE = "res://UI/main_menu.tscn";
 func _ready():
 	time_label.text = GameManager.time_elapsed_string;
 	monster_label.text = str(GameManager.monsters_defeated_counter);
+	resultado = Progresso.concluir_expedicao(false);
+	var grade = monster_label.get_parent();
+	var titulo = Label.new();
+	titulo.text = "Sementes:";
+	titulo.theme_type_variation = grade.get_child(0).theme_type_variation;
+	var valor = Label.new();
+	valor.text = Progresso.texto_do_resultado(resultado);
+	for label in [titulo, valor]:
+		label.add_theme_font_size_override("font_size", 18);
+		grade.add_child(label);
+	retry_button.text = "Acampamento";
 	retry_button.pressed.connect(restart_game);
 	menu_button.pressed.connect(go_to_menu);
 	retry_button.grab_focus();
 
-#TENTAR NOVAMENTE
+#VOLTAR AO ACAMPAMENTO (as sementes já foram guardadas no _ready)
 func restart_game():
 	Sfx.play("ui_confirm");
 	GameManager.reset();
-	get_tree().reload_current_scene();
+	get_tree().change_scene_to_file(Acampamento.CENA);
 
 #VOLTAR AO MENU PRINCIPAL
 func go_to_menu():

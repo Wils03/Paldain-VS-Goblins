@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://Misc/semente.tscn" id="20_semente"]
 [ext_resource type="Script" path="res://Enimes/enemy.gd" id="1_y3aek"]
 [ext_resource type="PackedScene" path="res://Misc/skull.tscn" id="2_3aj3o"]
 [ext_resource type="PackedScene" path="res://Misc/shield_potion.tscn" id="3_3aj3o"]
@@ -175,8 +176,8 @@ script = ExtResource("1_y3aek")
 health = 30.0
 death_prefab = ExtResource("2_3aj3o")
 drop_chance = 0.4
-drops_extras = Array[PackedScene]([ExtResource("3_3aj3o"), ExtResource("9_qieme")])
-chances_extras = Array[float]([0.1, 0.02])
+drops_extras = Array[PackedScene]([ExtResource("3_3aj3o"), ExtResource("9_qieme"), ExtResource("20_semente")])
+chances_extras = Array[float]([0.1, 0.02, 0.04])
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1853083373]
 sprite_frames = SubResource("SpriteFrames_0nmya")

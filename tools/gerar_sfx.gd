@@ -53,6 +53,11 @@ func _initialize():
 	save("smoke_bomb", smoke_bomb(), 0.6)
 	save("oil_splash", oil_splash(), 0.55)
 	save("oil_ignite", oil_ignite(), 0.65)
+	save("seed_pickup", seed_pickup(), 0.5)
+	save("plant", plant(), 0.55)
+	save("harvest", harvest(), 0.55)
+	save("cook", cook(), 0.5)
+	save("eat", eat(), 0.55)
 	quit()
 
 #region SÍNTESE BÁSICA
@@ -399,6 +404,39 @@ func robot_build() -> PackedFloat32Array:
 
 func robot_shot() -> PackedFloat32Array:
 	return mix(envelope(tone(0.12, 980.0, 260.0, "square"), 0.001, 1.8), gain(envelope(highpass(noise(0.05), 1200.0), 0.001, 2.0), 0.4))
+
+func seed_pickup() -> PackedFloat32Array:
+	# Chacoalhar de sementes e duas notas curtas
+	var b = gain(envelope(highpass(noise(0.12), 2500.0), 0.005, 2.5), 0.5)
+	b = mix(b, envelope(tone(0.1, 880.0, 880.0, "triangle"), 0.002, 2.0), 0.02)
+	return mix(b, envelope(tone(0.14, 1318.0, 1318.0, "triangle"), 0.002, 2.0), 0.09)
+
+func plant() -> PackedFloat32Array:
+	# Terra fofa e um toque de semente
+	var b = envelope(lowpass(noise(0.22), 900.0, 300.0), 0.01, 2.5)
+	return mix(b, gain(envelope(tone(0.12, 660.0, 520.0, "sine"), 0.002, 2.0), 0.6), 0.12)
+
+func harvest() -> PackedFloat32Array:
+	# Folhas arrancadas e notas subindo
+	var b = gain(envelope(highpass(noise(0.18), 1500.0), 0.01, 2.0), 0.6)
+	var notas = [523.0, 659.0, 784.0]
+	for k in 3:
+		b = mix(b, gain(envelope(tone(0.2, notas[k], notas[k], "triangle"), 0.002, 2.2), 0.7), 0.08 + k * 0.07)
+	return b
+
+func cook() -> PackedFloat32Array:
+	# Panela borbulhando
+	var b = gain(envelope(lowpass(noise(0.7), 600.0, 400.0), 0.1, 1.5), 0.35)
+	for k in 7:
+		var f = rng.randf_range(300.0, 700.0)
+		b = mix(b, gain(envelope(tone(0.06, f, f * 1.8, "sine"), 0.002, 2.0), 0.6), 0.05 + k * 0.08)
+	return b
+
+func eat() -> PackedFloat32Array:
+	# Duas mordidas e um "hmm" contente
+	var b = envelope(lowpass(noise(0.08), 2200.0, 800.0), 0.002, 2.5)
+	b = mix(b, envelope(lowpass(noise(0.08), 2000.0, 700.0), 0.002, 2.5), 0.16)
+	return mix(b, gain(envelope(tone(0.3, 392.0, 523.0, "sine", 6.0, 0.01), 0.03, 1.5), 0.7), 0.32)
 
 func angel_call() -> PackedFloat32Array:
 	# Harpa subindo com eco de coro

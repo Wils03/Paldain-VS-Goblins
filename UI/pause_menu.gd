@@ -77,5 +77,8 @@ func show_controls():
 func go_to_menu():
 	Sfx.play("ui_confirm");
 	get_tree().paused = false;
+	#Abandonar a expedição conta como derrota: fica só a metade das sementes
+	if Progresso.em_expedicao:
+		Progresso.concluir_expedicao(false);
 	GameManager.reset();
 	get_tree().change_scene_to_file(MENU_SCENE);

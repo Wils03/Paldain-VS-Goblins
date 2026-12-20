@@ -48,6 +48,12 @@ var personagem: Dictionary = {};
 @export var alcance_especial: float = 280.0;
 @export_category("Artificer")
 @export var robo_scene: PackedScene;
+#No acampamento o player só anda e rola: sem ataque, especial ou habilidade
+var pode_lutar: bool = true;
+#PRATO comido no acampamento (Progresso.PRATOS): bônus da expedição inteira
+var prato: String = "";
+var regeneracao_prato: float = 0.0;
+var tempo_regeneracao: float = 0.0;
 #HABILIDADE (tecla E): recarga própria, separada da do especial
 var habilidade_cooldown: float = 0.0;
 #Distância máxima do frasco de óleo
@@ -80,6 +86,8 @@ signal gold_colected(value: int); #Player emitie sinal quando pega gold
 func _enter_tree():
 	if personagem.is_empty():
 		aplicar_personagem(Settings.personagem);
+		if Progresso.em_expedicao:
+			aplicar_prato(Progresso.prato_da_expedicao);
 
 func aplicar_personagem(id: String):
 	personagem = Personagens.ficha(id);
@@ -98,6 +106,18 @@ func aplicar_personagem(id: String):
 	match personagem.ataque:
 		"arco": trocar_animacoes(Personagens.animacoes_do_arqueiro());
 		"adaga": trocar_animacoes(Personagens.animacoes_do_artificer());
+
+#Soma o bônus do prato aos atributos base (antes dos upgrades guardarem a base)
+func aplicar_prato(id: String):
+	var ficha: Dictionary = Progresso.PRATOS.get(id, {});
+	if ficha.is_empty(): return
+	prato = id;
+	max_health += ficha.get("vida", 0.0);
+	health = max_health;
+	speed *= 1.0 + ficha.get("velocidade", 0.0);
+	attack_player *= 1.0 + ficha.get("dano", 0.0);
+	ritual_damage = roundi(ritual_damage * (1.0 + ficha.get("dano", 0.0)));
+	regeneracao_prato = ficha.get("regeneracao", 0.0);
 
 func trocar_animacoes(biblioteca: AnimationLibrary):
 	var animacoes: AnimationPlayer = $AnimationPlayer;
@@ -125,7 +145,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("dodge"):
 		esquiva.comecar();
 	if not esquiva.ativa():
-		if Input.is_action_just_pressed("attack_1"):
+		if pode_lutar and Input.is_action_just_pressed("attack_1"):
 			attack();
 		#Precossar animação e rotação sprite
 		play_run_idle_animation();
@@ -134,12 +154,13 @@ func _process(delta: float) -> void:
 	#PROCESSAR DANO
 	update_hitbox_detection(delta);
 	#RITUAL
-	input_spell = Input.is_action_just_pressed("sacred_spell")
+	input_spell = pode_lutar and Input.is_action_just_pressed("sacred_spell")
 	update_ritual(delta, input_spell);
 	#HABILIDADE
 	habilidade_cooldown = maxf(habilidade_cooldown - delta, 0.0);
-	if Input.is_action_just_pressed("habilidade"):
+	if pode_lutar and Input.is_action_just_pressed("habilidade"):
 		usar_habilidade();
+	regenerar_pelo_prato(delta);
 	
 	#ATUALIZAR BARRA DE VIDA
 	health_progress_bar.max_value = max_health;
@@ -404,6 +425,14 @@ func heal(amout: int) -> int:
 	if health > max_health: health = max_health;
 	print("Player regenerou ", amout ," de vida.", health,"/",max_health);
 	return health
+
+#Torta da colheita: 1 de vida a cada poucos segundos
+func regenerar_pelo_prato(delta: float):
+	if regeneracao_prato <= 0.0 or health <= 0 or health >= max_health: return
+	tempo_regeneracao += delta;
+	if tempo_regeneracao >= regeneracao_prato:
+		tempo_regeneracao -= regeneracao_prato;
+		heal(1);
 
 #Quanto a carne e a poção rendem para este personagem (passiva do Artificer)
 func consumivel(valor: float) -> float:

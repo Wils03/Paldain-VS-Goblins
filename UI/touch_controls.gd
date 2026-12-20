@@ -8,6 +8,8 @@ extends CanvasLayer
 # - botão da bota: esquiva (mostra a recarga em volta)
 # - ícone da mochila, ao lado dos equipamentos: abre a mochila
 # - botão de pausa (e o botão "voltar" do Android)
+#No acampamento só há joystick, esquiva, pausa e o botão de usar (a mesma ação da
+#habilidade), no lugar do ataque.
 #Eles acionam as mesmas ações do teclado (move_*, attack_1, sacred_spell,
 #habilidade, dodge),
 #então o player funciona igual no PC e no celular.
@@ -27,6 +29,10 @@ var icone_especial: Texture2D = load(Personagens.ficha(Settings.personagem).icon
 
 var icone_habilidade: Texture2D = load(Personagens.ficha(Settings.personagem).icone_habilidade);
 
+var icone_usar: Texture2D = preload("res://UI/icons/usar.png");
+#No acampamento não há luta
+var acampamento: bool = false;
+
 var icone_esquiva: Texture2D = preload("res://Addons/Tiny Swords/UI/Icons Loja/speed.png");
 
 var tela: Control;
@@ -43,6 +49,7 @@ var tempo_ataque := 0.0;
 func _ready():
 	#O player vê este grupo e mira pelo joystick em vez do mouse
 	add_to_group("touch_controls");
+	acampamento = get_tree().get_first_node_in_group("acampamento") != null;
 	layer = 15;
 	process_mode = Node.PROCESS_MODE_ALWAYS;
 	#Roda antes do player no quadro, para ele ver o "apertou agora" do ataque repetido
@@ -71,6 +78,7 @@ func centro_esquiva() -> Vector2:
 	return centro_ataque() + Vector2(-105, -105);
 
 func centro_habilidade() -> Vector2:
+	if acampamento: return centro_ataque()
 	return centro_ataque() + Vector2(18, -142);
 
 #Os equipamentos da tela de jogo
@@ -108,13 +116,13 @@ func _input(event):
 		elif pos.distance_to(centro_esquiva()) <= ESQUIVA_RAIO + 12:
 			dedo_esquiva = event.index;
 			Input.action_press("dodge");
-		elif pos.distance_to(centro_habilidade()) <= HABILIDADE_RAIO + 12:
+		elif pos.distance_to(centro_habilidade()) <= (ATAQUE_RAIO if acampamento else HABILIDADE_RAIO) + 12:
 			dedo_habilidade = event.index;
 			Input.action_press("habilidade");
-		elif pos.distance_to(centro_ataque()) <= ATAQUE_RAIO + 14:
+		elif not acampamento and pos.distance_to(centro_ataque()) <= ATAQUE_RAIO + 14:
 			dedo_ataque = event.index;
 			apertar_ataque();
-		elif pos.distance_to(centro_ritual()) <= RITUAL_RAIO + 14:
+		elif not acampamento and pos.distance_to(centro_ritual()) <= RITUAL_RAIO + 14:
 			dedo_ritual = event.index;
 			Input.action_press("sacred_spell");
 		elif pos.x < tamanho().x * 0.5 and dedo_stick == -1:
@@ -187,6 +195,15 @@ func desenhar():
 		tela.draw_circle(stick_base, STICK_RAIO, Color(1, 1, 1, 0.12));
 		tela.draw_arc(stick_base, STICK_RAIO, 0, TAU, 48, Color(1, 1, 1, 0.45), 3.0, true);
 		tela.draw_circle(stick_ponta, STICK_RAIO * 0.42, Color(1, 1, 1, 0.5));
+	var player = GameManager.player;
+	if acampamento:
+		desenhar_recarga(centro_habilidade(), ATAQUE_RAIO, icone_usar, 0.0, 0.0, Color(0.6, 0.42, 0.12, 0.7));
+	else:
+		desenhar_luta(player);
+	desenhar_esquiva(player);
+	desenhar_pausa();
+
+func desenhar_luta(player):
 	#Botão de ataque
 	var ca = centro_ataque();
 	var cor_ataque = Color(0.75, 0.2, 0.15, 0.75) if dedo_ataque != -1 else Color(0.55, 0.12, 0.1, 0.55);
@@ -194,10 +211,11 @@ func desenhar():
 	tela.draw_arc(ca, ATAQUE_RAIO, 0, TAU, 48, Color(1, 0.9, 0.75, 0.8), 3.0, true);
 	desenhar_icone(icone_ataque, ca, ATAQUE_RAIO * 1.1);
 	#Especial e habilidade, com a recarga em volta
-	var player = GameManager.player;
 	if player != null:
 		desenhar_recarga(centro_ritual(), RITUAL_RAIO, icone_especial, player.ritual_cooldown, player.ritual_interval, Color(0.2, 0.35, 0.75, 0.7));
 		desenhar_recarga(centro_habilidade(), HABILIDADE_RAIO, icone_habilidade, player.habilidade_cooldown, player.personagem.recarga_habilidade, Color(0.6, 0.42, 0.12, 0.7));
+
+func desenhar_esquiva(player):
 	#Botão da esquiva com a recarga em volta
 	var ce = centro_esquiva();
 	tela.draw_circle(ce, ESQUIVA_RAIO, Color(0.15, 0.45, 0.35, 0.65));
@@ -205,6 +223,8 @@ func desenhar():
 	var parte = 1.0 - player.esquiva.espera / player.esquiva.recarga_total() if recarregando else 1.0;
 	tela.draw_arc(ce, ESQUIVA_RAIO, -PI / 2, -PI / 2 + TAU * parte, 48, Color(0.8, 1, 0.9, 0.9), 3.0, true);
 	desenhar_icone(icone_esquiva, ce, ESQUIVA_RAIO * 1.1, Color(1, 1, 1, 0.4 if recarregando else 1.0));
+
+func desenhar_pausa():
 	#Botão de pausa
 	var r = retangulo_pausa();
 	tela.draw_rect(r, Color(0, 0, 0, 0.45));
