@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 #LOJA entre as fases: o paladino no centro e um cartão por upgrade, ligado à
-#parte do corpo (capacete = ritual, espada = ataque, peito = vida, botas = velocidade).
+#parte do corpo (no paladino: capacete = ritual, espada = ataque, peito = vida, botas = velocidade).
 #O layout é editável na cena (UI/shop_ui.tscn); este script só preenche os valores.
 
 signal fechou
@@ -32,12 +32,52 @@ func _ready():
 
 func abrir(fase: int, tempo_loja: float):
 	title.text = "FASE %d CONCLUÍDA!" % fase;
-	subtitle.text = "Equipe o paladino para a fase %d" % (fase + 1);
+	var ficha = Personagens.ficha(Settings.personagem);
+	subtitle.text = "Equipe o %s para a fase %d" % [ficha.nome.to_lower(), fase + 1];
+	var fases = get_tree().get_first_node_in_group(PhaseManager.GROUP);
+	if fases:
+		subtitle.text += " (inimigos: +%d%% vida, +%d%% dano)" % [
+			roundi((fases.fator_vida(fase + 1) - 1.0) * 100.0), roundi((fases.fator_dano(fase + 1) - 1.0) * 100.0)];
+	mostrar_personagem(ficha);
 	tempo = tempo_loja;
 	if GameManager.player and is_instance_valid(GameManager.player):
 		upgrades = GameManager.player.get_node_or_null("Upgrades");
+	mostrar_equipamentos();
+	#A troca pela mochila muda os textos e os valores dos cartões
+	if upgrades:
+		upgrades.player.equipamentos.mudou.connect(ao_mudar_equipamentos);
 	atualizar();
 	next_button.grab_focus();
+
+#Desenho, textos e ícones do personagem escolhido
+func mostrar_personagem(ficha: Dictionary):
+	var sprite: AnimatedSprite2D = $Root/Paladin;
+	sprite.sprite_frames = Personagens.quadros_parado(Settings.personagem);
+	sprite.play("idle");
+	card(PlayerUpgrades.ATAQUE).get_node("Name").text = ficha.nome_dano;
+	card(PlayerUpgrades.ATAQUE).get_node("Icon").texture = load(ficha.icone_ataque);
+	card(PlayerUpgrades.RITUAL).get_node("Name").text = ficha.nome_dano_especial;
+	card(PlayerUpgrades.RITUAL).get_node("Icon").texture = load(ficha.icone_especial);
+	#Pontas das linhas que saem do corpo (índices pares): especial, ataque, vida, velocidade
+	var linhas: PackedVector2Array = $Root/Callouts.linhas;
+	for i in ficha.pontos_loja.size():
+		linhas[i * 2] = sprite.position + (ficha.pontos_loja[i] - Vector2.ONE * Personagens.QUADRO / 2.0) * sprite.scale;
+	$Root/Callouts.linhas = linhas;
+
+func ao_mudar_equipamentos():
+	mostrar_equipamentos();
+	atualizar();
+
+#Nome e efeito de cada item equipado, ao lado do botão
+func mostrar_equipamentos():
+	var textos = [];
+	if upgrades:
+		var itens = upgrades.player.equipamentos;
+		for tipo in Equipamentos.TIPOS:
+			var id = itens.equipado(tipo);
+			if id != "":
+				textos.append("%s: %s" % [Equipamentos.nome(id), Equipamentos.DEFINICOES[id].efeito]);
+	%Equipados.text = "\n".join(textos) if textos else "Abra o baú de cada fase para\nencontrar equipamentos";
 
 func _process(delta):
 	if fechada: return

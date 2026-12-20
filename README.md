@@ -7,7 +7,9 @@ Paladin VS Goblins é um emocionante jogo que desafia os jogadores a eliminar o 
 - Hordas que crescem com o tempo, em ondas.
 - Goblins com tocha, goblins TNT que arremessam dinamite à distância, pawns e ovelhas.
 - **Casas dos goblins** que soltam inimigos sem parar: destrua-as para frear a horda, mas cuidado com os **reparadores**, que tentam reconstruí-las.
-- Ritual sagrado (dano em área) com tempo de recarga.
+- **Dois personagens:** o paladino luta de perto e tem o ritual sagrado; o arqueiro ataca de longe e tem a chuva de flechas.
+- **Baú em cada fase** com armas, anéis e acessórios: use um de cada tipo e guarde os outros na mochila.
+- **Esquiva:** role para atravessar a horda sem tomar dano. A cada fase os inimigos têm mais vida e dano.
 - Ouro, bifes de cura e bife dourado deixados pelos inimigos.
 - Se o paladino se descuidar, pode ficar **cercado** pela horda.
 
@@ -41,8 +43,10 @@ No Godot: **Projeto > Exportar > Windows Desktop > Exportar Projeto**. O execut�
 | Ação | Teclado / mouse | Controle |
 |---|---|---|
 | Mover | WASD ou setas | Direcional / analógico esquerdo |
-| Atacar com a espada | Clique esquerdo | — |
-| Ritual sagrado | Q | — |
+| Atacar na direção do cursor | Clique esquerdo | — |
+| Especial (ritual sagrado / chuva de flechas) | Q | — |
+| Esquivar (rolar) | Espaço ou Shift | — |
+| Mochila de equipamentos | I | — |
 | Pausar / continuar | ESC | — |
 
 ### Volume

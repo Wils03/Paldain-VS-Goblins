@@ -6,8 +6,10 @@ extends CanvasLayer
 #[teclas, o que faz]
 const COMANDOS = [
 	["W A S D  /  Setas", "Andar"],
-	["Clique esquerdo", "Atacar (na direção em que está andando)"],
-	["Q", "Ritual sagrado (quando estiver pronto)"],
+	["Clique esquerdo", "Atacar na direção do cursor do mouse"],
+	["Q", "Especial do personagem (quando estiver pronto)"],
+	["Espaço ou Shift", "Esquivar rolando (nenhum dano acerta)"],
+	["I", "Abrir a mochila de equipamentos"],
 	["ESC", "Pausar o jogo"],
 ];
 

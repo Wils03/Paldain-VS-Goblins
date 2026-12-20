@@ -83,7 +83,7 @@ func spawn_dynamite():
 	var dynamite = dynamite_scene.instantiate();
 	dynamite.start_position = enemy.position + Vector2(0, -30);
 	dynamite.target_position = GameManager.player_position;
-	dynamite.damage_amout = dynamite_damage;
+	dynamite.damage_amout = roundi(dynamite_damage * enemy.fator_dano);
 	enemy.get_parent().add_child(dynamite);
 	Sfx.play("dynamite_fuse", -6.0);
 

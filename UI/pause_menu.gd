@@ -19,6 +19,9 @@ func _ready():
 
 func _unhandled_input(event):
 	if not event.is_action_pressed("ui_cancel"): return
+	#Com a mochila aberta, o ESC é dela
+	var mochila = get_tree().get_first_node_in_group(MochilaUi.GRUPO);
+	if mochila and mochila.visible: return
 	#Na loja o jogo já está pausado: o ESC não deve despausar
 	if GameManager.na_loja: return
 	#Com a tela de comandos aberta, o ESC é dela

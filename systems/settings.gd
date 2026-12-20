@@ -34,6 +34,8 @@ var volumes: Dictionary = {
 
 #A tela de comandos aparece sozinha só até o jogador vê-la uma vez
 var comandos_vistos: bool = false;
+#Último personagem escolhido na tela de seleção (ids em Player/personagens.gd)
+var personagem: String = "paladino";
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS;
@@ -70,6 +72,7 @@ func save_settings():
 	for bus in volumes:
 		config.set_value("audio", bus, volumes[bus]);
 	config.set_value("tutorial", "comandos_vistos", comandos_vistos);
+	config.set_value("jogo", "personagem", personagem);
 	config.save(SAVE_PATH);
 
 func load_settings():
@@ -78,3 +81,4 @@ func load_settings():
 	for bus in volumes:
 		volumes[bus] = float(config.get_value("audio", bus, volumes[bus]));
 	comandos_vistos = bool(config.get_value("tutorial", "comandos_vistos", false));
+	personagem = str(config.get_value("jogo", "personagem", personagem));
