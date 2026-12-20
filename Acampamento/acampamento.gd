@@ -82,7 +82,15 @@ func _ready():
 #region CHÃO
 #Grama, pátio de terra, gramado e trilha num nó bem no fundo: os canteiros vazios
 #e os enfeites baixos ficam entre o chão e quem anda por cima
+#Texturas do chão guardadas aqui: o desenho só guarda a referência, e uma textura
+#que existisse só dentro de desenhar_chao seria apagada e apareceria branca
+var textura_gramado: Texture2D;
+var texturas_trilha: Array[Texture2D] = [];
+
 func montar_chao():
+	textura_gramado = ImageTexture.create_from_image(TERRA.get_image().get_region(Rect2i(LADO, LADO, LADO, LADO)));
+	for n in 4:
+		texturas_trilha.append(load(SITIO % ("pedras_trilha_%d" % (n + 1))));
 	var chao = Node2D.new();
 	chao.name = "Chao";
 	chao.z_index = -10;
@@ -106,7 +114,6 @@ func desenhar_chao(chao: Node2D):
 			var linha = 0 if y == 0 else 1;
 			bloco(chao, Vector2(PATIO.position + Vector2i(x, y)) * LADO, coluna, linha);
 	#Gramado: um recorte de grama por cima da areia, de borda irregular
-	var grama = ImageTexture.create_from_image(TERRA.get_image().get_region(Rect2i(LADO, LADO, LADO, LADO)));
 	var borda = PackedVector2Array();
 	var uvs = PackedVector2Array();
 	for i in 28:
@@ -115,14 +122,14 @@ func desenhar_chao(chao: Node2D):
 		var p = GRAMADO_CENTRO + Vector2.from_angle(a) * GRAMADO_RAIOS * r;
 		borda.append(p);
 		uvs.append(p / LADO);
-	chao.draw_colored_polygon(borda, Color(1, 1, 1), uvs, grama);
+	chao.draw_colored_polygon(borda, Color(1, 1, 1), uvs, textura_gramado);
 	borda.append(borda[0]);
 	chao.draw_polyline(borda, Color(0.36, 0.5, 0.2, 0.6), 2.0);
 	#Trilha de pedras da porta até a saída
 	var y = POS_CASA.y + 6.0;
 	var i = 0;
 	while y < 680.0:
-		var pedras = load(SITIO % ("pedras_trilha_%d" % (i % 4 + 1)));
+		var pedras = texturas_trilha[i % 4];
 		chao.draw_texture(pedras, Vector2(TRILHA_X - pedras.get_width() / 2.0, y));
 		y += 44.0;
 		i += 1;
