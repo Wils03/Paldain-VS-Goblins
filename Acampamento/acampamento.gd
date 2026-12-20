@@ -18,6 +18,8 @@ const PLANTAS = preload("res://Acampamento/plantas.png");
 const CANTEIRO = preload("res://Acampamento/canteiro.png");
 const COZINHA = preload("res://Acampamento/cozinha.png");
 const ARVORE = preload("res://Misc/tree.tscn");
+const ESPUMA = preload("res://Misc/espuma.tscn");
+const PEDRAS = [preload("res://Misc/rock.tscn"), preload("res://Misc/big_rock.tscn"), preload("res://Misc/small_rock.tscn")];
 const DECO = "res://Addons/Tiny Swords/Deco/%02d.png";
 
 #Ilha de grama, em blocos de 64 px (coluna, linha, largura, altura)
@@ -52,7 +54,7 @@ func _enter_tree():
 
 func _ready():
 	y_sort_enabled = true;
-	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED;
+	montar_chao();
 	player.pode_lutar = false;
 	player.position = POS_INICIO;
 	montar_limites();
@@ -73,23 +75,54 @@ func _ready():
 	atualizar();
 
 #region MONTAGEM
-func _draw():
-	#Água por toda a volta, até fora da tela (telas mais largas)
-	draw_texture_rect(AGUA, Rect2(-640, -640, 2432, 1928), true);
+#Chão em camadas, bem no fundo: água, espuma e pedras animadas, depois ponte e
+#grama. A terra dos canteiros e os enfeites baixos ficam entre o chão e quem anda
+func montar_chao():
+	var agua = Node2D.new();
+	agua.name = "Agua";
+	agua.z_index = -12;
+	agua.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED;
+	agua.draw.connect(func(): agua.draw_texture_rect(AGUA, Rect2(-640, -640, 2432, 1928), true));
+	add_child(agua);
+	montar_espuma();
+	var chao = Node2D.new();
+	chao.name = "Chao";
+	chao.z_index = -10;
+	chao.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED;
+	chao.draw.connect(desenhar_chao.bind(chao));
+	add_child(chao);
+
+#Espuma batendo em cada bloco da borda da ilha, e pedras na água
+func montar_espuma():
+	for x in ILHA.size.x:
+		for y in ILHA.size.y:
+			if x > 0 and y > 0 and x < ILHA.size.x - 1 and y < ILHA.size.y - 1: continue
+			var espuma: AnimatedSprite2D = ESPUMA.instantiate();
+			espuma.position = (Vector2(ILHA.position + Vector2i(x, y)) + Vector2(0.5, 0.5)) * LADO;
+			espuma.z_index = -11;
+			add_child(espuma);
+			espuma.frame = (x * 3 + y * 5) % 8;
+	for p in [[0, Vector2(30, 250)], [1, Vector2(1118, 140)], [2, Vector2(1120, 560)], [0, Vector2(700, 622)], [2, Vector2(260, 26)]]:
+		var pedra = PEDRAS[p[0]].instantiate();
+		pedra.position = p[1];
+		pedra.z_index = -11;
+		add_child(pedra);
+
+func desenhar_chao(chao: Node2D):
 	#Ponte para a expedição, saindo da borda direita
 	var y = PONTE_Y - 34.0;
-	draw_texture_rect_region(PONTE, Rect2(1040, y, 64, 64), Rect2(0, 0, 64, 64));
+	chao.draw_texture_rect_region(PONTE, Rect2(1040, y, 64, 64), Rect2(0, 0, 64, 64));
 	for i in 3:
-		draw_texture_rect_region(PONTE, Rect2(1104 + i * 64, y, 64, 64), Rect2(64, 0, 64, 64));
+		chao.draw_texture_rect_region(PONTE, Rect2(1104 + i * 64, y, 64, 64), Rect2(64, 0, 64, 64));
 	#Grama: cantos, bordas e meio do bloco 3x3 do Tilemap_Flat
 	for x in ILHA.size.x:
 		for yy in ILHA.size.y:
 			var coluna = 0 if x == 0 else (2 if x == ILHA.size.x - 1 else 1);
 			var linha = 0 if yy == 0 else (2 if yy == ILHA.size.y - 1 else 1);
 			var destino = Rect2(Vector2(ILHA.position + Vector2i(x, yy)) * LADO, Vector2(LADO, LADO));
-			draw_texture_rect_region(TERRA, destino, Rect2(coluna * LADO, linha * LADO, LADO, LADO));
+			chao.draw_texture_rect_region(TERRA, destino, Rect2(coluna * LADO, linha * LADO, LADO, LADO));
 	#A ponte por cima da borda da grama
-	draw_texture_rect_region(PONTE, Rect2(1040, y, 64, 64), Rect2(0, 0, 64, 64));
+	chao.draw_texture_rect_region(PONTE, Rect2(1040, y, 64, 64), Rect2(0, 0, 64, 64));
 
 func parede(retangulo: Rect2):
 	var corpo = StaticBody2D.new();
@@ -123,6 +156,10 @@ func sprite(textura: Texture2D, pos: Vector2, base: float, escala: float = 1.0) 
 	add_child(s);
 	return s;
 
+#Abóboras, moitas e cogumelos: o personagem sempre passa por cima
+func enfeite_baixo(textura: Texture2D, pos: Vector2, base: float):
+	sprite(textura, pos, base).z_index = -1;
+
 func obstaculo(pos: Vector2, tamanho: Vector2):
 	parede(Rect2(pos - tamanho / 2.0, tamanho));
 
@@ -152,8 +189,8 @@ func montar_horta():
 	#Espantalho e abóboras, do Tiny Swords
 	sprite(load(DECO % 18), Vector2(470, 476), 70.0, 0.55);
 	obstaculo(Vector2(470, 470), Vector2(20, 14));
-	sprite(load(DECO % 13), Vector2(120, 520), 30.0);
-	sprite(load(DECO % 12), Vector2(450, 540), 30.0);
+	enfeite_baixo(load(DECO % 13), Vector2(120, 520), 30.0);
+	enfeite_baixo(load(DECO % 12), Vector2(450, 540), 30.0);
 
 func painel_do_canteiro(i: int):
 	painel.abrir_canteiro(i);
@@ -175,7 +212,7 @@ func montar_enfeites():
 		arvore.position = pos;
 		add_child(arvore);
 	for d in [[8, Vector2(560, 300)], [9, Vector2(880, 420)], [10, Vector2(150, 420)], [3, Vector2(820, 180)], [2, Vector2(1000, 420)], [7, Vector2(560, 450)]]:
-		sprite(load(DECO % d[0]), d[1], 20.0);
+		enfeite_baixo(load(DECO % d[0]), d[1], 20.0);
 
 func montar_aviso():
 	aviso = Label.new();
