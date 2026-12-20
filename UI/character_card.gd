@@ -15,6 +15,8 @@ const COR_VAZIA = Color(0.47, 0.38, 0.26, 0.55);
 @onready var passiva: Label = %Passiva
 @onready var especial: Label = %Especial
 @onready var icone_especial: TextureRect = %IconeEspecial
+@onready var habilidade: Label = %Habilidade
+@onready var icone_habilidade: TextureRect = %IconeHabilidade
 @onready var botao: Button = %Escolher
 
 func preencher(id: String):
@@ -25,6 +27,8 @@ func preencher(id: String):
 	descricao.text = ficha.descricao;
 	passiva.text = "%s: %s" % [ficha.passiva, ficha.passiva_texto];
 	especial.text = "%s: %s" % [ficha.especial, ficha.especial_texto];
+	habilidade.text = "%s: %s" % [ficha.habilidade, ficha.habilidade_texto];
+	icone_habilidade.texture = load(ficha.icone_habilidade);
 	icone_especial.texture = load(ficha.icone_especial);
 	for atributo in ficha.barras:
 		adicionar_barra(atributo, ficha.barras[atributo]);

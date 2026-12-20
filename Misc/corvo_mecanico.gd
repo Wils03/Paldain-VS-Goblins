@@ -72,6 +72,9 @@ func mergulhar(player: Player, delta: float):
 	global_position = global_position.move_toward(destino, velocidade_mergulho * delta);
 	if global_position.distance_to(destino) > PERTO_DO_ALVO: return
 	estado = Estado.VOLTAR;
+	ferir(player);
+
+func ferir(player: Player):
 	alvo.damage(maxi(roundi(player.attack_player * fracao_do_dano * randf_range(0.7, 1.0)), 1));
 	Queimadura.aplicar(alvo, player.equipamentos.dano_da_queimadura());
 	Sfx.play("crow_peck", -6.0);

@@ -7,6 +7,9 @@ extends RefCounted
 #Os atributos são multiplicadores dos valores base do Player (Inspector do
 #main.tscn). O paladino usa tudo em 1.0, ou seja, os valores base.
 #
+#ROLAGEM: "folha_rolagem" é uma folha à parte (6 quadros: de lado, de frente, de
+#costas). Sem ela, as cambalhotas vêm da folha principal (Artificer).
+#
 #PASSIVA: "passiva" e "passiva_texto" são o que o jogador lê; o efeito vem de
 # protecao ............ parte do dano recebido que é evitada
 # bonus_ataque ........ aumento do dano de ataque
@@ -30,7 +33,10 @@ const DEFINICOES = {
 		"recarga_especial": 1.0, "lentidao_atacando": 0.25,
 		#Parte do dano evitada pela armadura, e multiplicador da recarga da esquiva
 		"protecao": 0.15, "recarga_esquiva": 1.0,
-		"especial": "Ritual sagrado", "especial_texto": "dano em volta de você por 5 segundos",
+		"especial": "Ritual sagrado", "especial_texto": "dano em volta por 5 s",
+		"habilidade": "Anjos dourados", "habilidade_texto": "três lutam ao seu lado por 10 s",
+		"habilidade_curta": "Anjos", "recarga_habilidade": 25.0, "icone_habilidade": "res://UI/icons/anjo.png",
+		"folha_rolagem": "res://Player/rolagem_paladino.png",
 		"especial_curto": "Ritual", "nome_dano_especial": "Dano do ritual",
 		"nome_dano": "Dano de ataque",
 		"icone_ataque": "res://Addons/Tiny Swords/UI/Icons Loja/sword.png",
@@ -52,7 +58,10 @@ const DEFINICOES = {
 		#Atirando, anda quase na velocidade de um goblin: fugir atirando já não é de graça
 		"recarga_especial": 1.0, "lentidao_atacando": 0.34,
 		"protecao": 0.0, "recarga_esquiva": 1.5,
-		"especial": "Chuva de flechas", "especial_texto": "flechas caem na área escolhida por 3 segundos",
+		"especial": "Chuva de flechas", "especial_texto": "dano na área por 3 s",
+		"habilidade": "Cortina de fumaça", "habilidade_texto": "atordoa os inimigos em volta",
+		"habilidade_curta": "Fumaça", "recarga_habilidade": 18.0, "icone_habilidade": "res://UI/icons/fumaca.png",
+		"folha_rolagem": "res://Player/rolagem_arqueiro.png",
 		"especial_curto": "Chuva", "nome_dano_especial": "Dano da chuva",
 		"nome_dano": "Dano da flecha",
 		"icone_ataque": "res://UI/icons/arco.png",
@@ -69,13 +78,13 @@ const DEFINICOES = {
 		"textura": "res://Player/artificer.png",
 		"hframes": 6, "vframes": 8,
 		"ataque": "adaga", "tempo_golpe": 0.42,
-		#Cambalhota desenhada (de lado, de frente e de costas) em vez de girar o sprite
-		"rolagem_propria": true,
 		"companheiro": "res://Misc/corvo_mecanico.tscn",
 		"vida": 0.85, "dano": 0.65, "velocidade": 1.04, "dano_especial": 0.9,
 		"recarga_especial": 1.0, "lentidao_atacando": 0.35,
 		"protecao": 0.05, "recarga_esquiva": 1.1,
-		"especial": "Robozinhos", "especial_texto": "dois robôs atiram ao seu lado por 12 segundos",
+		"especial": "Robozinhos", "especial_texto": "dois atiram por 12 s",
+		"habilidade": "Óleo inflamável", "habilidade_texto": "poça que deixa lento e pega fogo",
+		"habilidade_curta": "Óleo", "recarga_habilidade": 16.0, "icone_habilidade": "res://UI/icons/oleo.png",
 		"especial_curto": "Robôs", "nome_dano_especial": "Dano dos robôs",
 		"nome_dano": "Dano de ataque",
 		"icone_ataque": "res://UI/icons/adaga.png",

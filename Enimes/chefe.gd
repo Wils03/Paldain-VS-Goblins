@@ -73,6 +73,10 @@ func conferir_distancia(delta: float):
 		tempo_preso = 0.0;
 		get_tree().call_group(PhaseManager.GROUP, "aproximar_chefe", self);
 
+#Grandes demais para a fumaça
+func atordoar(_segundos: float):
+	pass
+
 func parar():
 	perseguicao.set_physics_process(false);
 	velocity = Vector2.ZERO;

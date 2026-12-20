@@ -287,6 +287,7 @@ aviso_chegada = "Um invasor se aproxima!"
 aviso_dica = "Esquive quando ele marcar o chão"
 aviso_derrota = "Invasor derrotado!"
 attack_enemy = 3
+fogo_no_golpe = 2
 health = 300.0
 death_prefab = ExtResource("2_7tgmj")
 drop_chance = 0.0

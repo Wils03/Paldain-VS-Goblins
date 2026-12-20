@@ -48,6 +48,10 @@ var personagem: Dictionary = {};
 @export var alcance_especial: float = 280.0;
 @export_category("Artificer")
 @export var robo_scene: PackedScene;
+#HABILIDADE (tecla E): recarga própria, separada da do especial
+var habilidade_cooldown: float = 0.0;
+#Distância máxima do frasco de óleo
+const ALCANCE_OLEO = 240.0;
 #A flecha sai da altura do peito, mas a colisão corre perto do chão
 const SAIDA_FLECHA = Vector2(0, -10);
 #Centro da colisão dos goblins em relação à posição deles
@@ -132,6 +136,10 @@ func _process(delta: float) -> void:
 	#RITUAL
 	input_spell = Input.is_action_just_pressed("sacred_spell")
 	update_ritual(delta, input_spell);
+	#HABILIDADE
+	habilidade_cooldown = maxf(habilidade_cooldown - delta, 0.0);
+	if Input.is_action_just_pressed("habilidade"):
+		usar_habilidade();
 	
 	#ATUALIZAR BARRA DE VIDA
 	health_progress_bar.max_value = max_health;
@@ -334,15 +342,25 @@ func update_hitbox_detection(delta):
 	#Processar HitboxArea
 	var bodies = hitbox_area.get_overlapping_bodies();
 	var total = 0.0;
+	var fogo = 0.0;
 	for body in bodies:
 		if body.is_in_group("enemies"):
 			total += body.attack_enemy * body.fator_dano;
+			#Atordoado ou preparando um golpe (ataque zerado) não queima
+			if body.attack_enemy > 0:
+				fogo = maxf(fogo, body.fogo_no_golpe * body.fator_dano);
 	if total <= 0.0 or esquiva.ativa(): return
 	#O dano cresce em fração a cada fase: o que não completa 1 fica para o próximo golpe
 	sobra_dano += total;
 	var inteiro = floori(sobra_dano + 0.001);
 	sobra_dano = maxf(sobra_dano - inteiro, 0.0);
 	damage(inteiro);
+	incendiar(fogo);
+
+#Golpe dos goblins: queima por 3 segundos. Rolar apaga o fogo
+func incendiar(dano_por_segundo: float):
+	if health <= 0 or esquiva.ativa(): return
+	Queimadura.aplicar(self, dano_por_segundo);
 
 func damage(amout: int):
 	if health <= 0: return
@@ -414,17 +432,18 @@ func call_ritual():
 
 #ESPECIAL DO ARQUEIRO: no cursor do mouse (PC) ou no inimigo mais perto (toque)
 func chover_flechas():
-	var destino: Vector2;
-	if mira_por_toque():
-		var alvo = inimigo_mais_perto(alcance_especial, PI);
-		destino = alvo.global_position + PE_DO_INIMIGO - global_position if alvo else ultima_direcao.normalized() * 130.0;
-	else:
-		destino = get_global_mouse_position() - global_position;
 	var chuva = chuva_scene.instantiate();
 	chuva.damage_amout = ritual_damage;
-	chuva.position = position + destino.limit_length(alcance_especial);
+	chuva.position = position + mira_da_area(alcance_especial);
 	get_parent().add_child(chuva);
 	Sfx.play("arrow_rain");
+
+#Onde cai um golpe de área, em relação ao player
+func mira_da_area(distancia: float) -> Vector2:
+	if not mira_por_toque():
+		return (get_global_mouse_position() - global_position).limit_length(distancia);
+	var alvo = inimigo_mais_perto(distancia, PI);
+	return alvo.global_position + PE_DO_INIMIGO - global_position if alvo else ultima_direcao.normalized() * 130.0;
 
 #ESPECIAL DO ARTIFICER: um robozinho de cada lado
 func montar_robos():
@@ -438,6 +457,44 @@ func montar_robos():
 		robo.damage_amout = ritual_damage;
 		get_parent().add_child(robo);
 	Sfx.play("robot_build");
+
+#region HABILIDADE (tecla E), uma por personagem
+func usar_habilidade():
+	if habilidade_cooldown > 0.0: return
+	habilidade_cooldown = personagem.recarga_habilidade;
+	match personagem.ataque:
+		"arco": abrir_fumaca();
+		"adaga": jogar_oleo();
+		_: chamar_anjos();
+
+func chamar_anjos():
+	for i in 3:
+		var anjo = load("res://Misc/anjo.tscn").instantiate();
+		anjo.angulo = TAU * i / 3.0;
+		#Não mergulham todos juntos
+		anjo.espera = 0.4 + 0.3 * i;
+		anjo.damage_amout = ritual_damage;
+		anjo.position = position + Vector2(0, -anjo.altura) + Vector2.from_angle(anjo.angulo) * 30.0;
+		get_parent().add_child(anjo);
+	Sfx.play("angel_call");
+
+func abrir_fumaca():
+	var fumaca = load("res://Misc/fumaca.tscn").instantiate();
+	fumaca.position = position;
+	get_parent().add_child(fumaca);
+	Sfx.play("smoke_bomb");
+
+func jogar_oleo():
+	var oleo = load("res://Misc/oleo.tscn").instantiate();
+	var destino = mira_da_area(ALCANCE_OLEO);
+	oleo.position = position + destino;
+	oleo.origem = -destino + Vector2(0, -20);
+	oleo.damage_amout = ritual_damage;
+	get_parent().add_child(oleo);
+	#Desenhado antes do player: a poça fica no chão, embaixo de todos
+	get_parent().move_child(oleo, get_index());
+	Sfx.play("dodge");
+#endregion
 
 func obtain_gold(amout: int) -> int:
 	gold_in_bag += amout

@@ -282,10 +282,18 @@ Terceiro personagem, criado a partir da arte de referência do Wilson e redesenh
 - **Esquiva:** cambalhota desenhada de lado, de frente (para baixo) e de costas (para cima).
 - **Medido:** adaga 16 de dano por segundo + corvo 3, contra cerca de 19 do paladino.
 
-### Nova habilidade
-Uma segunda habilidade por personagem, com recarga curta (8 a 10 s), na tecla E e num quarto botão no celular.
-- **Paladino, investida com escudo:** corre para a frente, empurra e atordoa por 1 s quem estiver no caminho.
-- **Arqueiro, flecha perfurante:** um tiro forte que atravessa todos os inimigos em linha.
+### Habilidades na tecla E (feito)
+Uma segunda habilidade por personagem, com recarga própria; no celular, um quarto botão acima do de ataque.
+- **Paladino, anjos dourados** (`Misc/anjo.gd`, recarga 25 s): três anjos rodeiam o player por 10 s e mergulham nos inimigos. Cada golpe vale 25% do dano do ritual.
+- **Arqueiro, cortina de fumaça** (`Misc/fumaca.gd`, recarga 18 s): abre onde ele está e fica 4 s. Cada inimigo que está ou entra nela fica atordoado por 2,5 s, uma vez. Chefes resistem.
+- **Artificer, óleo inflamável** (`Misc/oleo.gd`, recarga 16 s): a poça reduz a velocidade dos inimigos à metade e, depois de 1,3 s, pega fogo por 4,5 s. O fogo também pode acender as dinamites dos goblins TNT.
+- O dano dos anjos e do óleo cresce com o upgrade do especial.
+
+### Fogo no player (feito)
+Golpe de goblin com tocha e dinamite queimam por 3 s (1 de vida por segundo); o invasor e o Rei goblin, 2 por segundo, e cresce com a fase. O fogo não acumula, cada golpe renova o tempo, e **rolar apaga**. Valor por inimigo em `fogo_no_golpe`.
+
+### Drops de carne (ajustado)
+Por 100 goblins: carne de 18 para 8, carne dourada de 10 para 2. A quantidade de ouro não mudou.
 
 ### Mapa gélido (futuro)
 - **Arte:** o Tiny Swords não tem terreno de neve. Opções: recolorir o terreno atual (grama para neve, água para gelo) ou procurar um pacote com licença compatível. A versão recolorida também não pode ir para o repositório.

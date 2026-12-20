@@ -83,7 +83,8 @@ func go_home():
 
 func move(direction: Vector2):
 	var steering = (direction + enemy.get_separation()).limit_length(1.0);
-	enemy.move_with_detour(steering * speed * 100.0, get_physics_process_delta_time());
+	var delta = get_physics_process_delta_time();
+	enemy.move_with_detour(steering * enemy.velocidade_atual(speed, delta) * 100.0, delta);
 
 func find_nearest_destroyed_house() -> Node2D:
 	return find_nearest(func(house): return house.is_destroyed);

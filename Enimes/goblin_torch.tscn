@@ -211,10 +211,12 @@ collision_layer = 4
 collision_mask = 3
 motion_mode = 1
 script = ExtResource("1_7sjp4")
+fogo_no_golpe = 1
 health = 20.0
 death_prefab = ExtResource("2_7tgmj")
+drop_chance = 0.4
 drops_extras = Array[PackedScene]([ExtResource("3_fcxkw"), ExtResource("8_cltos")])
-chances_extras = Array[float]([0.1, 0.1])
+chances_extras = Array[float]([0.1, 0.02])
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=478085214]
 sprite_frames = SubResource("SpriteFrames_xu1lr")
@@ -236,7 +238,7 @@ attack_down_animation = "Attack_down"
 
 [node name="Loot" parent="." unique_id=1115821793 instance=ExtResource("5_g2xkc")]
 loot = Array[PackedScene]([ExtResource("7_60ljq"), ExtResource("7_0bsyb"), ExtResource("6_hcqy0")])
-drop_chances = Array[float]([0.4, 0.15, 0.3])
+drop_chances = Array[float]([0.4, 0.15, 0.13])
 
 [node name="DamageDigitMarker" type="Marker2D" parent="." unique_id=53167974]
 position = Vector2(0, -44)

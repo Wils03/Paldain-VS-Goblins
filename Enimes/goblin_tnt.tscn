@@ -174,8 +174,9 @@ motion_mode = 1
 script = ExtResource("1_y3aek")
 health = 30.0
 death_prefab = ExtResource("2_3aj3o")
+drop_chance = 0.4
 drops_extras = Array[PackedScene]([ExtResource("3_3aj3o"), ExtResource("9_qieme")])
-chances_extras = Array[float]([0.1, 0.1])
+chances_extras = Array[float]([0.1, 0.02])
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1853083373]
 sprite_frames = SubResource("SpriteFrames_0nmya")
@@ -193,7 +194,7 @@ dynamite_scene = ExtResource("5_psdnt")
 
 [node name="Loot" parent="." unique_id=1782443661 instance=ExtResource("6_7hk7x")]
 loot = Array[PackedScene]([ExtResource("8_xfq0r"), ExtResource("8_1lv4a"), ExtResource("7_s34eh")])
-drop_chances = Array[float]([0.4, 0.15, 0.3])
+drop_chances = Array[float]([0.4, 0.15, 0.13])
 
 [node name="DamageDigitMarker" type="Marker2D" parent="." unique_id=41093799]
 position = Vector2(0, -44)

@@ -48,6 +48,11 @@ func _initialize():
 	save("crow_peck", crow_peck(), 0.5)
 	save("robot_build", robot_build(), 0.6)
 	save("robot_shot", robot_shot(), 0.45)
+	save("angel_call", angel_call(), 0.6)
+	save("angel_hit", angel_hit(), 0.45)
+	save("smoke_bomb", smoke_bomb(), 0.6)
+	save("oil_splash", oil_splash(), 0.55)
+	save("oil_ignite", oil_ignite(), 0.65)
 	quit()
 
 #region SÍNTESE BÁSICA
@@ -394,6 +399,30 @@ func robot_build() -> PackedFloat32Array:
 
 func robot_shot() -> PackedFloat32Array:
 	return mix(envelope(tone(0.12, 980.0, 260.0, "square"), 0.001, 1.8), gain(envelope(highpass(noise(0.05), 1200.0), 0.001, 2.0), 0.4))
+
+func angel_call() -> PackedFloat32Array:
+	# Harpa subindo com eco de coro
+	var b = buffer(0.1)
+	var notas = [523.0, 659.0, 784.0, 1047.0, 1319.0]
+	for k in 5:
+		b = mix(b, gain(envelope(tone(0.45, notas[k], notas[k], "triangle", 6.0, 0.006), 0.003, 1.8), 0.7), k * 0.07)
+	return mix(b, gain(envelope(tone(0.8, 523.0, 523.0, "sine", 5.0, 0.01), 0.2, 1.2), 0.5), 0.2)
+
+func angel_hit() -> PackedFloat32Array:
+	return mix(envelope(tone(0.16, 1568.0, 1568.0, "triangle"), 0.001, 2.0), gain(envelope(highpass(noise(0.05), 1500.0), 0.001, 2.0), 0.5))
+
+func smoke_bomb() -> PackedFloat32Array:
+	# Estouro abafado e o chiado da fumaça
+	return mix(envelope(tone(0.15, 180.0, 60.0, "triangle"), 0.001, 1.6), gain(envelope(lowpass(noise(0.9), 3500.0, 500.0), 0.02, 1.8), 0.7), 0.03)
+
+func oil_splash() -> PackedFloat32Array:
+	# Vidro quebrando e o líquido
+	var vidro = gain(envelope(highpass(noise(0.08), 2500.0), 0.001, 2.0), 0.8)
+	return mix(vidro, envelope(lowpass(noise(0.3), 1400.0, 300.0), 0.01, 1.6), 0.04)
+
+func oil_ignite() -> PackedFloat32Array:
+	# O sopro do fogo acendendo
+	return mix(envelope(lowpass(noise(0.7), 400.0, 2600.0), 0.15, 1.6), gain(envelope(tone(0.5, 70.0, 130.0, "triangle"), 0.08, 1.4), 0.6))
 
 func ui_confirm() -> PackedFloat32Array:
 	var a = envelope(tone(0.07, 660.0, 660.0, "square"), 0.002, 0.6)

@@ -169,6 +169,7 @@ func ferir_player(dano: int):
 	var player = GameManager.player;
 	if player and is_instance_valid(player):
 		player.damage(roundi(dano * fator_dano));
+		player.incendiar(fogo_no_golpe * fator_dano);
 #endregion
 
 #region CHUVA DE DINAMITES
@@ -202,6 +203,7 @@ func lancar():
 	dinamite.flight_time = voo_dinamite;
 	dinamite.arc_height = 190.0;
 	dinamite.damage_amout = roundi(dano_dinamite * fator_dano);
+	dinamite.fogo_no_player = fogo_no_golpe * fator_dano;
 	get_parent().add_child(dinamite);
 	Sfx.play("dynamite_fuse", -8.0);
 #endregion

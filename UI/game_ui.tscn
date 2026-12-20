@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://UI/avisos.gd" id="8_aviso"]
 [ext_resource type="Script" path="res://UI/mochila_ui.gd" id="9_moch"]
 [ext_resource type="Script" path="res://UI/barra_chefe.gd" id="10_chefe"]
+[ext_resource type="Script" path="res://UI/painel_habilidade.gd" id="11_hab"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_aviso"]
 content_margin_left = 14.0
@@ -195,6 +196,46 @@ offset_bottom = 114.0
 size_flags_horizontal = 4
 size_flags_vertical = 0
 text = "Press Q"
+label_settings = SubResource("LabelSettings_0tu6s")
+horizontal_alignment = 1
+
+[node name="PainelHabilidade" type="Panel" parent="."]
+offset_left = 138.0
+offset_right = 280.0
+offset_bottom = 136.0
+size_flags_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxTexture_m216k")
+script = ExtResource("11_hab")
+
+[node name="Nome" type="Label" parent="PainelHabilidade"]
+layout_mode = 0
+offset_left = 31.0
+offset_top = 10.0
+offset_right = 109.0
+offset_bottom = 85.0
+text = "Anjos
+Cooldown"
+label_settings = SubResource("LabelSettings_0tu6s")
+horizontal_alignment = 1
+
+[node name="Recarga" type="Label" parent="PainelHabilidade"]
+layout_mode = 0
+offset_left = 31.0
+offset_top = 48.0
+offset_right = 109.0
+offset_bottom = 103.0
+text = "0"
+label_settings = SubResource("LabelSettings_neaff")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Tecla" type="Label" parent="PainelHabilidade"]
+layout_mode = 0
+offset_left = 31.0
+offset_top = 91.0
+offset_right = 109.0
+offset_bottom = 114.0
+text = "Press E"
 label_settings = SubResource("LabelSettings_0tu6s")
 horizontal_alignment = 1
 
