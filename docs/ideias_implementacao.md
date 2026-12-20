@@ -293,6 +293,13 @@ Uma segunda habilidade por personagem, com recarga curta (8 a 10 s), na tecla E 
 - **Código:** hoje o mapa está dentro de `main.tscn`. Primeiro separar o mapa do restante (player, HUD, sistemas) para poder trocar de cenário.
 - **Quando entra:** depois do primeiro chefe, ou por escolha no menu.
 
+### Passivas fixas dos personagens (feito)
+Cada ficha de `Player/personagens.gd` tem uma passiva, mostrada na seleção e na loja.
+- **Paladino, Armadura:** 15% menos dano recebido (já existia; agora aparece como passiva).
+- **Arqueiro, Olho de águia:** +10% no dano da flecha. A chuva de flechas não muda.
+- **Artificer, Engenhoso:** carne e poção rendem 30% a mais e os upgrades custam 5% menos. Como os preços vão de 5 a 23, o desconto mínimo é de 1 de ouro: completar a loja custa 520 em vez de 560.
+- As passivas **à escolha** ao completar a loja (seção 9) continuam pendentes e somariam com estas.
+
 ### Acampamento (futuro)
 Ideia do Wilson: um mapa de base com a **casa**, a **horta** e a **forja** do personagem. Sair para coletar recursos leva às fases de sobrevivência.
 - **Ciclo:** acampamento, expedição de 5 fases, chefe na fase 5 e, depois de vencer, a escolha: **continuar** (mais risco e mais recursos) ou **voltar** para aprimorar os itens.

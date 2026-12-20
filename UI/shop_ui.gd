@@ -56,6 +56,7 @@ func mostrar_personagem(ficha: Dictionary):
 	var sprite: AnimatedSprite2D = $Root/Paladin;
 	sprite.sprite_frames = Personagens.quadros_parado(Settings.personagem);
 	sprite.play("idle");
+	%Passiva.text = "Passiva: %s\n%s" % [ficha.passiva, ficha.passiva_texto];
 	card(PlayerUpgrades.ATAQUE).get_node("Name").text = ficha.nome_dano;
 	card(PlayerUpgrades.ATAQUE).get_node("Icon").texture = load(ficha.icone_ataque);
 	card(PlayerUpgrades.RITUAL).get_node("Name").text = ficha.nome_dano_especial;

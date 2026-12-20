@@ -865,6 +865,19 @@ offset_bottom = 634.0
 script = ExtResource("30_slots")
 tamanho = 56.0
 
+[node name="Passiva" type="Label" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 458.0
+offset_top = 496.0
+offset_right = 694.0
+offset_bottom = 572.0
+text = "Passiva"
+label_settings = SubResource("LabelSettings_equip")
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
 [node name="Equipados" type="Label" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 0
