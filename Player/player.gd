@@ -72,6 +72,11 @@ var tempo_mirando: float = 0.0;
 #Soltou o clique no meio de outro tiro ou rolando: atira assim que der
 var tiro_guardado: bool = false;
 var mira: MiraArco;
+#MIRA DO ESPECIAL (PC): segurando o Q aparece a área da chuva; ao soltar, chove
+var mirando_especial: bool = false;
+var tempo_mirando_especial: float = 0.0;
+var mira_especial: MiraArea;
+var raio_chuva: float = 120.0;
 var alcance_flecha: float = 360.0;
 
 var input_vector: Vector2 = Vector2(0, 0);
@@ -145,6 +150,12 @@ func _ready():
 		var flecha = flecha_scene.instantiate();
 		alcance_flecha = flecha.alcance;
 		flecha.free();
+	mira_especial = MiraArea.new();
+	add_child(mira_especial);
+	if chuva_scene:
+		var chuva = chuva_scene.instantiate();
+		raio_chuva = chuva.raio;
+		chuva.free();
 
 #Fica no mapa, e não dentro do player, para voar solto
 func chamar_companheiro():
@@ -174,6 +185,8 @@ func _process(delta: float) -> void:
 	update_hitbox_detection(delta);
 	#RITUAL
 	input_spell = pode_lutar and Input.is_action_just_pressed("sacred_spell")
+	if usa_mira():
+		input_spell = atualizar_mira_especial(delta, input_spell);
 	update_ritual(delta, input_spell);
 	#HABILIDADE
 	habilidade_cooldown = maxf(habilidade_cooldown - delta, 0.0);
@@ -291,6 +304,24 @@ func atualizar_mira(delta: float):
 			$Sprite2D.flip_h = alvo.x < 0;
 	else:
 		mira.esconder();
+
+#Devolve true no quadro em que o Q é solto (aí a chuva cai)
+func atualizar_mira_especial(delta: float, apertou: bool) -> bool:
+	if apertou and ritual_cooldown <= 0.0:
+		mirando_especial = true;
+		tempo_mirando_especial = 0.0;
+	var soltou = false;
+	if mirando_especial:
+		tempo_mirando_especial += delta;
+		if not Input.is_action_pressed("sacred_spell") or not pode_lutar:
+			mirando_especial = false;
+			soltou = pode_lutar;
+	if mira_especial:
+		if mirando_especial and tempo_mirando_especial >= TEMPO_PARA_MIRA:
+			mira_especial.mostrar(global_position, global_position + mira_da_area(alcance_especial), alcance_especial, raio_chuva, delta);
+		else:
+			mira_especial.esconder();
+	return soltou;
 
 func attack() -> void:
 	if is_attacking: return

@@ -7,7 +7,7 @@ extends CanvasLayer
 const COMANDOS = [
 	["W A S D  /  Setas", "Andar"],
 	["Clique esquerdo", "Atacar no cursor (arqueiro: segure para mirar e solte)"],
-	["Q", "Especial do personagem (quando estiver pronto)"],
+	["Q", "Especial quando pronto (arqueiro: segure para mirar e solte)"],
 	["E", "Habilidade do personagem (anjos, fumaça ou óleo)"],
 	["Espaço ou Shift", "Esquivar rolando (nenhum dano acerta)"],
 	["I", "Abrir a mochila de equipamentos"],
