@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dt6n7nwrfk4xc"
+path="res://.godot/imported/boss fight 2.mp3-4767d42c90606e92a11a09e27352b93b.mp3str"
+
+[deps]
+
+source_file="res://Audio/music/boss fight 2.mp3"
+dest_files=["res://.godot/imported/boss fight 2.mp3-4767d42c90606e92a11a09e27352b93b.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

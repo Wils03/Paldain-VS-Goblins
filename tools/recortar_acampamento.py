@@ -156,11 +156,40 @@ def no_quadro(im):
     return q
 
 
+#Peças que vêm com pedacinhos de outras coisas da folha na beirada do retângulo
+#(a casa trazia a ponta de um broto embaixo do barril): fica só o que for grande
+SEM_SOLTOS = {"casa": 200}
+
+
+def sem_soltos(im, minimo):
+    """Apaga as manchas soltas com menos de 'minimo' pixels."""
+    a = np.array(im)
+    opaco = a[:, :, 3] > 0
+    h, w = opaco.shape
+    visto = np.zeros_like(opaco)
+    for y0, x0 in zip(*np.nonzero(opaco)):
+        if visto[y0, x0]:
+            continue
+        fila = deque([(y0, x0)]); visto[y0, x0] = True; mancha = []
+        while fila:
+            y, x = fila.popleft(); mancha.append((y, x))
+            for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= ny < h and 0 <= nx < w and opaco[ny, nx] and not visto[ny, nx]:
+                    visto[ny, nx] = True; fila.append((ny, nx))
+        if len(mancha) < minimo:
+            for y, x in mancha:
+                a[y, x] = 0
+    return Image.fromarray(a, "RGBA")
+
+
 def main():
     folha = np.array(Image.open(FOLHA).convert("RGB"))
     os.makedirs(SAIDA, exist_ok=True)
     for nome, caixa in PECAS.items():
-        reduzir(recortar(folha, caixa)).save(f"{SAIDA}/{nome}.png")
+        im = reduzir(recortar(folha, caixa))
+        if nome in SEM_SOLTOS:
+            im = sem_soltos(im, SEM_SOLTOS[nome])
+        im.save(f"{SAIDA}/{nome}.png")
     no_quadro(reduzir(canteiro_vazio(folha))).save(f"{SAIDA}/canteiro.png")
     plantas = Image.new("RGBA", (QUADRO[0] * 4, QUADRO[1] * 3))
     for linha, id in enumerate(ORDEM):

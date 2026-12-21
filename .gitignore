@@ -25,3 +25,6 @@ Addons/Comidas/**
 
 # Chão da fazenda: usa o formato das bordas do Tiny Swords (gerado por tools/recortar_cenarios.py)
 Cenarios/fazenda/flat.png
+
+# Músicas originais em .m4a (o Godot não lê): o jogo usa as cópias em .mp3
+Audio/music/*.m4a
