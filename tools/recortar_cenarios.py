@@ -200,5 +200,79 @@ def coelho():
 #endregion
 
 
+#region PEÇAS DA DISPOSIÇÃO
+#Peças soltas que cada cenário espalha pelo mapa (systems/cenarios.gd), já na
+#escala do jogo e cortadas rente; o pé da peça é a base da imagem
+def pecas(pasta, f, lista, escala, tol=16, fundo_cor=None):
+    os.makedirs(pasta, exist_ok=True)
+    for nome, caixa in lista.items():
+        p = sem_fundo(f, caixa, tol=tol, fundo_cor=fundo_cor)
+        redim(p, p.width * escala, p.height * escala).save(os.path.join(pasta, nome + ".png"))
+
+
+def pecas_neve():
+    pasta = os.path.join(SAIDA, "neve", "pecas")
+    d = folha("deco bioma neve.webp")
+    pecas(pasta, d, {
+        "cristal_1": (529, 274, 622, 373), "cristal_2": (783, 275, 879, 376), "cristal_3": (909, 275, 1007, 376),
+        "cristal_4": (661, 278, 744, 372), "cristal_5": (404, 281, 492, 367), "cristal_6": (780, 397, 885, 504),
+        "cristal_7": (908, 398, 1011, 505), "cristal_8": (662, 406, 745, 500), "cristalzinho_1": (157, 291, 227, 365),
+        "cristalzinho_2": (39, 303, 90, 361), "cristalzinho_3": (40, 804, 90, 864), "cristalzinho_4": (161, 800, 223, 868),
+        "rocha_1": (143, 547, 241, 617), "rocha_2": (271, 547, 369, 617), "rocha_3": (395, 547, 499, 620),
+        "rocha_4": (523, 547, 628, 623), "rocha_5": (652, 548, 756, 621), "rochedo_1": (391, 655, 505, 756),
+        "rochedo_2": (905, 659, 1015, 754), "rochedo_3": (777, 661, 886, 754), "rochedo_4": (266, 662, 374, 754),
+        "rochedo_5": (647, 665, 761, 753), "rochedo_6": (519, 667, 633, 753),
+        "moita_1": (273, 800, 367, 870), "moita_2": (402, 800, 494, 869), "moita_3": (268, 924, 373, 1000),
+        "moita_4": (396, 924, 501, 999), "planta_1": (159, 929, 226, 994), "planta_2": (35, 929, 94, 991),
+        "neve_1": (670, 809, 737, 865), "neve_2": (664, 937, 746, 988), "pedrinhas": (795, 813, 869, 861),
+    }, 0.62)
+    a = folha("arvores bioma neve.webp")
+    pecas(pasta, a, {
+        "pinheirinho_1": (32, 529, 95, 629), "pinheirinho_2": (163, 536, 223, 629), "pinheirinho_3": (288, 524, 351, 629),
+        "pinheirinho_4": (417, 529, 480, 629), "pinheirinho_5": (801, 535, 864, 629), "pinheirinho_6": (922, 528, 997, 629),
+        "arbusto_1": (539, 544, 613, 629), "arbusto_2": (665, 537, 743, 629),
+        "bosque_1": (6, 663, 193, 890), "bosque_2": (205, 666, 401, 890), "bosque_3": (413, 651, 603, 889),
+        "bosque_4": (619, 664, 817, 890), "bosque_5": (830, 651, 1020, 890),
+        "toco_1": (25, 930, 104, 999), "toco_2": (155, 940, 227, 998), "tronco_1": (268, 930, 372, 1001),
+        "tronco_2": (397, 931, 498, 1001), "geada_1": (663, 930, 745, 997), "geada_2": (784, 928, 880, 999),
+        "geada_3": (915, 935, 1005, 999),
+    }, 0.78)
+    t = folha("terreno bioma neve.webp")
+    pecas(pasta, t, {
+        "lago": (515, 518, 815, 766), "poca_1": (826, 649, 915, 711), "poca_2": (823, 722, 876, 765),
+        "poca_3": (877, 713, 922, 753), "monte_1": (515, 803, 621, 884), "monte_2": (628, 803, 741, 888),
+        "monte_3": (744, 838, 822, 889), "gelo_1": (519, 901, 627, 1018), "gelo_2": (649, 910, 754, 1014),
+    }, 0.7)
+
+
+def pecas_fazenda():
+    pasta = os.path.join(SAIDA, "fazenda", "pecas"); os.makedirs(pasta, exist_ok=True)
+    f = folha("terreno e deco Fazenda.webp")
+    ESCURO = (29, 28, 33)
+    #Terra arada (2x2 da folha = um bloco de 128 px) e feno, montados só com o
+    #miolo das células (a folha tem linhas pretas de grade entre elas)
+    def sem_grade(colunas, linhas, escala):
+        larguras = [round((b - a) * escala) for a, b in colunas]; alturas = [round((b - a) * escala) for a, b in linhas]
+        im = Image.new("RGBA", (sum(larguras), sum(alturas))); y = 0
+        for (y0, y1), h in zip(linhas, alturas):
+            x = 0
+            for (x0, x1), w in zip(colunas, larguras):
+                im.alpha_composite(Image.fromarray(f[y0:y1, x0:x1]).convert("RGBA").resize((w, h), Image.LANCZOS), (x, y)); x += w
+            y += h
+        return im
+    sem_grade([(7, 122), (133, 245)], [(520, 635), (646, 760)], 64 / 115).resize((128, 128), Image.LANCZOS).save(os.path.join(pasta, "terra.png"))
+    sem_grade([(837, 891), (900, 955)], [(580, 636), (645, 700)], 0.6) \
+        .save(os.path.join(pasta, "feno.png"))
+    pecas(pasta, f, {
+        "broto_1": (527, 968, 559, 1012), "broto_2": (588, 974, 627, 1012), "broto_3": (781, 976, 821, 1010),
+        "broto_4": (843, 977, 883, 1010), "muda": (656, 915, 691, 947), "abobora_1": (198, 902, 248, 953),
+        "abobora_2": (68, 907, 121, 953), "abobora_3": (137, 907, 185, 953), "flores_1": (909, 138, 946, 179),
+        "flores_2": (781, 137, 819, 180), "capim_1": (911, 199, 950, 238), "capim_2": (841, 200, 884, 242),
+        "pedra_1": (553, 817, 599, 850), "pedra_2": (10, 788, 57, 821), "pedra_3": (264, 785, 321, 826),
+        "cogumelo": (721, 918, 749, 946), "moita_1": (584, 914, 633, 950), "moita_2": (514, 907, 574, 952),
+    }, 0.6, tol=40, fundo_cor=ESCURO)
+#endregion
+
+
 if __name__ == "__main__":
-    neve(); fazenda(); coelho()
+    neve(); fazenda(); coelho(); pecas_neve(); pecas_fazenda()
