@@ -14,6 +14,12 @@ var resultado: Dictionary = {};
 
 func _ready():
 	var vidas_antes = Progresso.vidas;
+	#O que estava na bolsa e se perde com a morte
+	var ouro_perdido = GameManager.gold_counter;
+	var itens_perdidos = 0;
+	var player = GameManager.player;
+	if player and is_instance_valid(player):
+		itens_perdidos = player.equipamentos.equipados.size() + player.equipamentos.mochila.size();
 	resultado = Progresso.morrer(GameManager.fase_atual);
 	var vidas = "%d de %d (volta na fase %d)" % [Progresso.vidas, Progresso.VIDAS, Progresso.fase_inicial] \
 		if vidas_antes > 1 else "acabaram (volta na fase 1)";
@@ -22,6 +28,9 @@ func _ready():
 	linha("Monstros derrotados:", str(GameManager.monsters_defeated_counter));
 	linha("Sementes:", Progresso.texto_do_resultado(resultado));
 	linha("Vidas:", vidas);
+	if ouro_perdido > 0 or itens_perdidos > 0:
+		var itens = "" if itens_perdidos == 0 else (" e 1 equipamento" if itens_perdidos == 1 else " e %d equipamentos" % itens_perdidos);
+		linha("Perdeu:", "%d de ouro%s" % [ouro_perdido, itens]);
 	retry_button.pressed.connect(restart_game);
 	menu_button.pressed.connect(go_to_menu);
 	retry_button.grab_focus();

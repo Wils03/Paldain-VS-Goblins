@@ -150,6 +150,10 @@ func trocar_animacoes(biblioteca: AnimationLibrary):
 func _ready():
 	GameManager.player = self;
 	GameManager.gold_counter = gold_in_bag;
+	#Ouro e equipamentos que vieram do acampamento
+	if Progresso.em_expedicao:
+		GameManager.gold_counter += Progresso.ouro_da_expedicao;
+		equipamentos.restaurar(Progresso.equipados_da_expedicao, Progresso.mochila_da_expedicao);
 	#Soma o valor do item coletado (moeda = 1, saco = 5)
 	gold_colected.connect(func(value: int) : GameManager.gold_counter += equipamentos.ouro_com_bonus(value) );
 	if personagem.has("companheiro"):

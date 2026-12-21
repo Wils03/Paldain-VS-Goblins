@@ -2,7 +2,8 @@ class_name EscolhaChefe
 extends CanvasLayer
 
 #FIM DE FASE: continuar a expedição (loja e próxima fase) ou voltar ao
-#acampamento levando todas as sementes achadas. Aberta pelo PhaseManager.
+#acampamento levando todas as sementes achadas, o ouro (menos a taxa de
+#retorno) e os equipamentos. Aberta pelo PhaseManager.
 
 signal continuar
 signal voltar
@@ -35,7 +36,10 @@ func abrir(texto_titulo: String, proxima_fase: int, sementes: Dictionary):
 	var achadas = 0;
 	for id in sementes: achadas += sementes[id];
 	var texto = Label.new();
-	texto.text = "Voltar ao acampamento guarda as %d sementes achadas.\nContinuar abre a loja e segue para a fase %d, mas morrer perde o que achar na fase e gasta uma vida." % [achadas, proxima_fase];
+	var ouro = GameManager.gold_counter;
+	var leva = Progresso.ouro_que_volta(ouro);
+	texto.text = ("Voltar ao acampamento guarda as %d sementes achadas, os equipamentos e o ouro: %d de ouro, menos a taxa de retorno de %d = %d de ouro.\n" +
+		"Continuar abre a loja e segue para a fase %d, mas morrer perde o que achar na fase, todo o ouro e os equipamentos, e gasta uma vida.") % [achadas, ouro, Progresso.TAXA_RETORNO, leva, proxima_fase];
 	texto.add_theme_font_size_override("font_size", 18);
 	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;
 	texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;

@@ -266,7 +266,12 @@ func perguntar_se_volta():
 	escolha.voltar.connect(voltar_ao_acampamento);
 
 func voltar_ao_acampamento():
-	Progresso.voltar_vencendo(GameManager.fase_atual);
+	var player = GameManager.player;
+	if player and is_instance_valid(player):
+		Progresso.voltar_vencendo(GameManager.fase_atual, GameManager.gold_counter,
+			player.equipamentos.equipados, player.equipamentos.mochila);
+	else:
+		Progresso.voltar_vencendo(GameManager.fase_atual);
 	get_tree().paused = false;
 	GameManager.reset();
 	get_tree().change_scene_to_file(Acampamento.CENA);

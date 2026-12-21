@@ -9,6 +9,7 @@ Expedição às Terras Selvagens é um emocionante jogo que desafia os jogadores
 - **Invasor:** a partir da fase 2, um goblin gigante e avermelhado pode aparecer a qualquer momento. Esquive-se da investida marcada no chão e derrote-o para ganhar ouro e um equipamento.
 - **Chefes:** nas fases 5, 10, 15... um chefe sorteado chega. O **Rei goblin** marca círculos vermelhos e joga dinamites; o **Xamã goblin** luta de longe com bolas e círculos de fogo, chama goblins e some quando você chega perto. Derrote-o para terminar a fase; se passarem 5 minutos, ele entra em fúria.
 - **Vidas:** cada expedição tem 3 vidas. Morrendo, você volta ao acampamento, recua uma fase e perde o que achou nela; sem vidas, recomeça da fase 1. Voltar ao acampamento depois de vencer uma fase guarda o ponto: a próxima expedição começa na fase seguinte.
+- **Bolsa:** voltando ao acampamento depois de vencer uma fase, o herói leva o ouro (pagando 10 de ouro de taxa de retorno) e todos os equipamentos, que vão com ele na próxima expedição. Morrendo ou abandonando a partida, perde todo o ouro e todos os equipamentos.
 - Goblin TNT pegando fogo pode **explodir** e ferir todos em volta, inclusive você.
 - **Casas dos goblins** que soltam inimigos sem parar: destrua-as para frear a horda, mas cuidado com os **reparadores**, que tentam reconstruí-las.
 - **Três personagens:** o paladino luta de perto e tem o ritual sagrado; o arqueiro ataca de longe e tem a chuva de flechas; o Artificer usa adaga, tem um corvo mecânico que ataca sozinho e monta robozinhos.

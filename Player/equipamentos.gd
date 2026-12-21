@@ -3,7 +3,8 @@ extends Node
 
 #EQUIPAMENTOS do player (nó "Equipamentos" dentro do Player), achados nos baús.
 #Usa um item de cada tipo por vez (arma, anel e acessório) e guarda os outros na
-#mochila (tela em UI/mochila_ui.gd). Valem só na partida.
+#mochila (tela em UI/mochila_ui.gd). Voltando ao acampamento depois de vencer uma
+#fase, vão junto na bolsa (systems/progresso.gd); morrendo, perde todos.
 #Para criar outro item, basta uma ficha nova em DEFINICOES (e o ícone).
 
 signal mudou
@@ -104,6 +105,20 @@ func equipar(id: String):
 	if antigo != "":
 		mochila.append(antigo);
 	equipados[tipo] = id;
+	player.get_node("Upgrades").aplicar();
+	mudou.emit();
+
+#Devolve o que veio na bolsa do acampamento (ids que não existem mais são ignorados)
+func restaurar(equipados_salvos: Dictionary, mochila_salva: Array):
+	equipados = {};
+	mochila = [];
+	for tipo in equipados_salvos:
+		var id = str(equipados_salvos[tipo]);
+		if DEFINICOES.has(id) and DEFINICOES[id].tipo == tipo:
+			equipados[tipo] = id;
+	for id in mochila_salva:
+		if DEFINICOES.has(str(id)) and not possui(str(id)):
+			mochila.append(str(id));
 	player.get_node("Upgrades").aplicar();
 	mudou.emit();
 
