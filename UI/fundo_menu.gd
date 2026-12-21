@@ -25,12 +25,13 @@ const HEROIS = [
 	["artificer", Vector2(538, 478), 1.1, false],
 ];
 #[cena, pés na arte, escala, virado para a esquerda]
+#Em perspectiva: quem está lá atrás (mais para cima) é menor
 const CRIATURAS = [
-	["res://Enimes/goblin_tnt.tscn", Vector2(1140, 302), 1.05, true],
-	["res://Enimes/goblin_torch.tscn", Vector2(1036, 344), 1.05, true],
-	["res://Enimes/esqueleto_gelo.tscn", Vector2(1046, 482), 1.1, true],
-	["res://Enimes/goblin_torch.tscn", Vector2(1028, 578), 1.05, true],
-	["res://Enimes/esqueleto_gelo.tscn", Vector2(1100, 646), 1.1, true],
+	["res://Enimes/goblin_tnt.tscn", Vector2(1140, 302), 0.8, true],
+	["res://Enimes/goblin_torch.tscn", Vector2(1036, 344), 0.85, true],
+	#O esqueleto em (1045, 476) é da própria arte
+	["res://Enimes/goblin_torch.tscn", Vector2(1030, 568), 1.1, true],
+	["res://Enimes/esqueleto_gelo.tscn", Vector2(1100, 646), 1.4, true],
 	["res://Enimes/yeti.tscn", Vector2(1232, 576), 1.7, true],
 ];
 #Corvo mecânico voando perto do Artificer e fogueira (centro do fogo)
