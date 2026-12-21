@@ -2,42 +2,41 @@ class_name GameOverUI
 extends CanvasLayer
 
 const MENU_SCENE = "res://UI/main_menu.tscn";
+const COR_TITULO = Color(0.35, 0.2, 0.08);
+const COR_VALOR = Color(0.13, 0.08, 0.04);
 
 #Sementes guardadas: perde as da fase em que morreu (na última vida, fica a metade)
 var resultado: Dictionary = {};
 
-@onready var time_label: Label = %TimeLabel
-@onready var monster_label: Label = %MonsterLabel
+@onready var grade: GridContainer = %Resultado
 @onready var retry_button: Button = %RetryButton
 @onready var menu_button: Button = %MenuButton
 
-# Called when the node enters the scene tree for the first time.
 func _ready():
-	time_label.text = GameManager.time_elapsed_string;
-	monster_label.text = str(GameManager.monsters_defeated_counter);
 	var vidas_antes = Progresso.vidas;
 	resultado = Progresso.morrer(GameManager.fase_atual);
-	var grade = monster_label.get_parent();
-	var titulo = Label.new();
-	titulo.text = "Sementes:";
-	titulo.theme_type_variation = grade.get_child(0).theme_type_variation;
-	var valor = Label.new();
-	valor.text = Progresso.texto_do_resultado(resultado);
-	var titulo_vidas = Label.new();
-	titulo_vidas.text = "Vidas:";
-	titulo_vidas.theme_type_variation = titulo.theme_type_variation;
-	var valor_vidas = Label.new();
-	if vidas_antes > 1:
-		valor_vidas.text = "%d de %d (volta na fase %d)" % [Progresso.vidas, Progresso.VIDAS, Progresso.fase_inicial];
-	else:
-		valor_vidas.text = "acabaram (volta na fase 1)";
-	for label in [titulo, valor, titulo_vidas, valor_vidas]:
-		label.add_theme_font_size_override("font_size", 18);
-		grade.add_child(label);
-	retry_button.text = "Acampamento";
+	var vidas = "%d de %d (volta na fase %d)" % [Progresso.vidas, Progresso.VIDAS, Progresso.fase_inicial] \
+		if vidas_antes > 1 else "acabaram (volta na fase 1)";
+	#Uma linha por informação, todas no mesmo estilo
+	linha("Tempo sobrevivido:", GameManager.time_elapsed_string);
+	linha("Monstros derrotados:", str(GameManager.monsters_defeated_counter));
+	linha("Sementes:", Progresso.texto_do_resultado(resultado));
+	linha("Vidas:", vidas);
 	retry_button.pressed.connect(restart_game);
 	menu_button.pressed.connect(go_to_menu);
 	retry_button.grab_focus();
+
+func linha(titulo: String, valor: String):
+	grade.add_child(rotulo(titulo, COR_TITULO, HORIZONTAL_ALIGNMENT_RIGHT));
+	grade.add_child(rotulo(valor, COR_VALOR, HORIZONTAL_ALIGNMENT_LEFT));
+
+func rotulo(texto: String, cor: Color, alinhamento: HorizontalAlignment) -> Label:
+	var label = Label.new();
+	label.text = texto;
+	label.horizontal_alignment = alinhamento;
+	label.add_theme_font_size_override("font_size", 22);
+	label.add_theme_color_override("font_color", cor);
+	return label;
 
 #VOLTAR AO ACAMPAMENTO (as sementes já foram guardadas no _ready)
 func restart_game():

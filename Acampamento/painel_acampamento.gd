@@ -9,6 +9,7 @@ signal mudou
 
 const TEMA = preload("res://UI/ui_theme.tres");
 const COR_FALTA = Color(0.62, 0.16, 0.1);
+const COR_ESCOLHIDO = Color(1.0, 0.85, 0.3);
 const COR_OK = Color(0.12, 0.38, 0.12);
 const SELECAO = "res://UI/character_select.tscn";
 const MENU = "res://UI/main_menu.tscn";
@@ -304,8 +305,14 @@ func desenhar_saida():
 		texto_livre("Você não comeu nada. Passe na cozinha para ganhar um bônus.");
 	var escolha = [rotulo("Cenário:", 18)];
 	for c in Cenarios.LISTA:
-		var b = botao(("[ %s ]" if c == Progresso.cenario else "%s") % Cenarios.nome(c), escolher_cenario.bind(c), true, 18);
+		var b = botao(Cenarios.nome(c), escolher_cenario.bind(c), true, 18);
 		b.name = "Cenario_" + c;
+		#O escolhido fica com o texto amarelo e os outros mais apagados
+		if c == Progresso.cenario:
+			for estado in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
+				b.add_theme_color_override(estado, COR_ESCOLHIDO);
+		else:
+			b.modulate = Color(1, 1, 1, 0.7);
 		escolha.append(b);
 	conteudo.add_child(linha(escolha));
 	texto_livre(Cenarios.DESCRICOES[Progresso.cenario], 16);
