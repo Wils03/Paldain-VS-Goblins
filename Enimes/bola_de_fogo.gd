@@ -43,7 +43,7 @@ func _physics_process(delta):
 	var player = GameManager.player;
 	if player and is_instance_valid(player) and global_position.distance_to(GameManager.player_position) < ALCANCE_PLAYER:
 		player.damage(dano);
-		player.incendiar(fogo);
+		player.incendiar(fogo, Player.CHANCE_FOGO);
 		queue_free();
 		return
 	queue_redraw();

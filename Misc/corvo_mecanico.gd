@@ -76,7 +76,7 @@ func mergulhar(player: Player, delta: float):
 
 func ferir(player: Player):
 	alvo.damage(maxi(roundi(player.attack_player * fracao_do_dano * randf_range(0.7, 1.0)), 1));
-	Queimadura.aplicar(alvo, player.equipamentos.dano_da_queimadura());
+	player.equipamentos.efeitos_da_arma(alvo);
 	Sfx.play("crow_peck", -6.0);
 
 func animar(andou: float):

@@ -4,8 +4,16 @@ extends CharacterBody2D
 @export var attack_enemy: int = 1;
 #Dano por segundo do fogo que o golpe põe no player (0 = não queima)
 @export var fogo_no_golpe: int = 0;
+#Segundos de congelamento que o golpe põe no player (0 = não congela)
+@export var gelo_no_golpe: float = 0.0;
+#Chance de o golpe pôr o fogo ou o gelo acima no player
+@export_range(0.0, 1.0) var chance_do_efeito: float = 0.5;
 @export_category("Life")
 @export var health: float = 10.0
+#REGENERAÇÃO: fração da vida cheia recuperada a cada 10 segundos (0 = não regenera)
+@export var regeneracao: float = 0.0;
+const INTERVALO_REGENERACAO = 10.0;
+var vida_cheia: float = 0.0;
 @export var death_prefab: PackedScene
 var damage_digit_prefab: PackedScene
 
@@ -68,6 +76,14 @@ func _ready():
 		fator_vida = fases.fator_vida();
 		health = roundf(health * fator_vida);
 		fator_dano = fases.fator_dano();
+	vida_cheia = health;
+	if regeneracao > 0.0:
+		var relogio = Timer.new();
+		relogio.name = "Regeneracao";
+		relogio.wait_time = INTERVALO_REGENERACAO;
+		relogio.autostart = true;
+		relogio.timeout.connect(regenerar);
+		add_child(relogio);
 
 static func rebuild_grid(tree: SceneTree):
 	var frame = Engine.get_physics_frames();
@@ -94,9 +110,19 @@ func velocidade_atual(normal: float, delta: float) -> float:
 		return normal * fator_velocidade;
 	return normal;
 
-#Chefes não ficam atordoados (sobrescrevem esta função)
-func atordoar(segundos: float):
-	Atordoado.aplicar(self, segundos);
+#Recupera um pouco da vida de tempos em tempos (o yeti), com um brilho verde
+func regenerar():
+	if health <= 0.0 or health >= vida_cheia: return
+	health = minf(health + maxf(roundf(vida_cheia * regeneracao), 1.0), vida_cheia);
+	var sprite = get_node_or_null("AnimatedSprite2D");
+	if sprite:
+		var tween = create_tween();
+		tween.tween_property(sprite, "modulate", Color(0.6, 1.4, 0.6), 0.15);
+		tween.tween_property(sprite, "modulate", Color.WHITE, 0.35);
+
+#Chefes não ficam atordoados nem paralisados (sobrescrevem esta função)
+func atordoar(segundos: float, paralisia: bool = false):
+	Atordoado.aplicar(self, segundos, paralisia);
 
 #Direção (não normalizada) para se afastar dos vizinhos e do player
 func get_separation() -> Vector2:

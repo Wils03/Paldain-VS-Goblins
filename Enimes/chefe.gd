@@ -73,8 +73,8 @@ func conferir_distancia(delta: float):
 		tempo_preso = 0.0;
 		get_tree().call_group(PhaseManager.GROUP, "aproximar_chefe", self);
 
-#Grandes demais para a fumaça
-func atordoar(_segundos: float):
+#Grandes demais para a fumaça e para a paralisia
+func atordoar(_segundos: float, _paralisia: bool = false):
 	pass
 
 func parar():

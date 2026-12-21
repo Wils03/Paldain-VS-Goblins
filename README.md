@@ -13,11 +13,12 @@ Expedição às Terras Selvagens é um emocionante jogo que desafia os jogadores
 - **Casas dos goblins** que soltam inimigos sem parar: destrua-as para frear a horda, mas cuidado com os **reparadores**, que tentam reconstruí-las.
 - **Três personagens:** o paladino luta de perto e tem o ritual sagrado; o arqueiro ataca de longe e tem a chuva de flechas; o Artificer usa adaga, tem um corvo mecânico que ataca sozinho e monta robozinhos.
 - **Habilidades (tecla E):** anjos dourados que lutam ao lado do paladino, cortina de fumaça do arqueiro que atordoa, e óleo inflamável do Artificer que deixa lento e pega fogo.
-- **Fogo:** os golpes dos goblins põem fogo no jogador; rolar apaga.
+- **Fogo e gelo:** os golpes dos goblins têm 50% de chance de pôr fogo no jogador (rolar apaga); os do esqueleto de gelo e do yeti (e a bola de neve) têm 50% de chance de congelar, deixando o jogador azulado e com metade da velocidade por alguns segundos.
+- **Yeti regenera:** recupera 1% da vida a cada 10 segundos (pisca verde).
 - **Acampamento:** entre as expedições, plante sementes de milho, cenoura e nabo que caem dos goblins, colha e cozinhe pratos que dão bônus para a próxima expedição (vida, velocidade, dano ou regeneração). O progresso fica salvo.
 - **Cenários:** na saída do acampamento você escolhe onde será a expedição: **Campos** (grama e areia), **Neve** (neve, gelo, pinheiros nevados e cabanas cobertas de neve) ou **Fazenda** (pasto verde, abóboras). Na neve e na fazenda há coelhos que fogem quando você chega perto. Na neve, além dos goblins, aparecem **esqueletos de gelo** com lança (rápidos e frágeis; de vez em quando param, marcam uma faixa azul no chão e dão um dash — dá para esquivar) e, a partir do minuto 3, um **yeti** (lento e resistente: bate forte de perto e, de longe, joga bolas de neve em linha reta — dá para sair da frente ou esquivar).
 - **Passivas:** o paladino recebe 15% menos dano, as flechas do arqueiro causam 10% mais dano e, com o Artificer, carne e poção rendem 30% a mais e os upgrades custam 5% menos (no mínimo 1 de ouro).
-- **Baú em cada fase** com armas, anéis e acessórios: use um de cada tipo e guarde os outros na mochila.
+- **Baú em cada fase** com armas, anéis e acessórios: use um de cada tipo e guarde os outros na mochila. As armas elementais mudam conforme o herói (espada, arco ou adaga): **flamejante** (queima), **de gelo** (35% de chance de congelar o inimigo, que fica lento) e **do trovão** (20% de chance de paralisar o inimigo por um instante; chefes resistem). Os ícones de gelo e trovão são gerados por `tools/gerar_icones_elementais.py` a partir dos flamejantes.
 - **Esquiva:** role para atravessar a horda sem tomar dano. A cada fase os inimigos têm mais vida e dano.
 - Ouro, bifes de cura e bife dourado deixados pelos inimigos.
 - Se o paladino se descuidar, pode ficar **cercado** pela horda.

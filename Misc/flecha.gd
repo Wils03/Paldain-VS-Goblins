@@ -9,8 +9,8 @@ extends Area2D
 
 var direcao: Vector2 = Vector2.RIGHT;
 var dano: float = 10.0;
-#Dano por segundo do fogo (arco flamejante); 0 = flecha comum
-var queimadura: float = 0.0;
+#Equipamentos de quem atirou: o arco de fogo, de gelo ou do trovão passa o efeito
+var arma: Equipamentos;
 var percorrido: float = 0.0;
 var acertou: bool = false;
 
@@ -18,8 +18,8 @@ func _ready():
 	#Removida pelo PhaseManager no fim da fase
 	add_to_group("projeteis");
 	$Sprite2D.rotation = direcao.angle();
-	if queimadura > 0.0:
-		$Sprite2D.self_modulate = Color(1.0, 0.55, 0.2);
+	if arma:
+		$Sprite2D.self_modulate = arma.cor_da_arma();
 	body_entered.connect(on_body_entered);
 	area_entered.connect(on_area_entered);
 
@@ -50,7 +50,8 @@ func acertar(body):
 		var valor = maxi(roundi(dano * randf_range(0.7, 1.0)), 1);
 		if body.is_in_group("enemies"):
 			body.damage(valor);
-			Queimadura.aplicar(body, queimadura);
+			if arma and is_instance_valid(arma):
+				arma.efeitos_da_arma(body);
 			Sfx.play("sword_hit", -5.0);
 		else:
 			#Casas dos goblins (o corpo de colisão é filho da casa)

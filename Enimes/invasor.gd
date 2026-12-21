@@ -115,7 +115,7 @@ func acertar_player():
 	#Uma chance por investida: quem rolou na hora certa escapou dela inteira
 	acertou = true;
 	player.damage(roundi(dano_investida * fator_dano));
-	player.incendiar(fogo_no_golpe * fator_dano);
+	player.incendiar(fogo_no_golpe * fator_dano, chance_do_efeito);
 
 func cansar(segundos: float):
 	estado = Estado.CANSADO;

@@ -72,7 +72,7 @@ func explode():
 	if player and is_instance_valid(player):
 		if player.global_position.distance_to(global_position) <= explosion_radius:
 			player.damage(damage_amout);
-			player.incendiar(fogo_no_player);
+			player.incendiar(fogo_no_player, Player.CHANCE_FOGO);
 
 func ferir_inimigos():
 	for enemy in get_tree().get_nodes_in_group("enemies"):

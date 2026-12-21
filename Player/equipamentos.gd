@@ -19,6 +19,8 @@ const TIPOS = [ARMA, ANEL, ACESSORIO];
 # protecao ................. quanto do dano recebido é evitado
 # vida_por_abate ........... vida curada a cada inimigo derrotado
 # queimadura ............... dano por segundo do fogo, em fração do dano de ataque
+# congelamento ............. chance de o golpe congelar (fica lento por CONGELA_POR)
+# paralisia ................ chance de o golpe paralisar (fica parado por PARALISA_POR)
 #Os ícones usam preload para ficarem sempre na memória: a tela só os desenha, e um
 #ícone descarregado vira um quadrado branco.
 const DEFINICOES = {
@@ -29,6 +31,22 @@ const DEFINICOES = {
 		"icone_arco": preload("res://UI/icons/itens/arco_flamejante.png"),
 		"icone_adaga": preload("res://UI/icons/itens/adaga_flamejante.png"),
 		"dano": 0.25, "queimadura": 0.12,
+	},
+	"espada_de_gelo": {
+		"tipo": ARMA, "nome": "Espada de gelo", "nome_arco": "Arco de gelo", "nome_adaga": "Adaga de gelo",
+		"efeito": "+15% de dano e congela",
+		"icone": preload("res://UI/icons/itens/espada_de_gelo.png"),
+		"icone_arco": preload("res://UI/icons/itens/arco_de_gelo.png"),
+		"icone_adaga": preload("res://UI/icons/itens/adaga_de_gelo.png"),
+		"dano": 0.15, "congelamento": 0.35,
+	},
+	"espada_do_trovao": {
+		"tipo": ARMA, "nome": "Espada do trovão", "nome_arco": "Arco do trovão", "nome_adaga": "Adaga do trovão",
+		"efeito": "+15% de dano e paralisa",
+		"icone": preload("res://UI/icons/itens/espada_do_trovao.png"),
+		"icone_arco": preload("res://UI/icons/itens/arco_do_trovao.png"),
+		"icone_adaga": preload("res://UI/icons/itens/adaga_do_trovao.png"),
+		"dano": 0.15, "paralisia": 0.2,
 	},
 	"anel_rubi": {
 		"tipo": ANEL, "nome": "Anel de rubi", "efeito": "+1 de vida por abate",
@@ -51,6 +69,10 @@ const DEFINICOES = {
 		"icone": preload("res://UI/icons/itens/escudo_do_guardiao.png"), "protecao": 0.15,
 	},
 };
+
+#Duração dos efeitos das armas de gelo e do trovão, em segundos
+const CONGELA_POR = 2.5;
+const PARALISA_POR = 1.2;
 
 #No sorteio do baú, um item para um espaço vazio tem mais chance do que uma troca
 const PESO_ESPACO_VAZIO = 3.0;
@@ -137,6 +159,23 @@ func dano_reduzido(valor: int) -> int:
 #Dano por segundo do fogo (0 = a arma não queima)
 func dano_da_queimadura() -> float:
 	return player.attack_player * bonus("queimadura");
+
+#Efeito da arma num inimigo que levou um golpe (espada, flecha ou corvo):
+#fogo sempre; gelo e raio conforme a chance
+func efeitos_da_arma(enemy: Node2D):
+	if not is_instance_valid(enemy) or enemy.is_queued_for_deletion(): return
+	Queimadura.aplicar(enemy, dano_da_queimadura());
+	if randf() < bonus("congelamento"):
+		Congelamento.aplicar(enemy, CONGELA_POR);
+	if randf() < bonus("paralisia") and enemy is Enemy:
+		enemy.atordoar(PARALISA_POR, true);
+
+#Cor da flecha e da mira conforme a arma (branco = comum)
+func cor_da_arma() -> Color:
+	if bonus("queimadura") > 0.0: return Color(1.0, 0.55, 0.2)
+	if bonus("congelamento") > 0.0: return Color(0.55, 0.85, 1.0)
+	if bonus("paralisia") > 0.0: return Color(0.8, 0.6, 1.0)
+	return Color.WHITE
 
 func ao_derrotar_inimigo():
 	var vida = roundi(bonus("vida_por_abate"));
