@@ -70,6 +70,8 @@ var fase_inicial: int = 1;
 #Vidas: cada morte volta ao acampamento e recua uma fase; sem vidas, recomeça da fase 1
 const VIDAS = 3;
 var vidas: int = VIDAS;
+#Cenário escolhido na saída do acampamento (systems/cenarios.gd)
+var cenario: String = "campos";
 #Recordes. fases_vencidas também é o relógio da horta
 var fases_vencidas: int = 0;
 var expedicoes: int = 0;
@@ -109,6 +111,7 @@ func comecar_do_zero():
 	fases_vencidas = 0;
 	fase_inicial = 1;
 	vidas = VIDAS;
+	cenario = "campos";
 	expedicoes = 0;
 	melhor_fase = 0;
 
@@ -128,6 +131,8 @@ func carregar():
 	melhor_fase = int(config.get_value("recordes", "melhor_fase", 0));
 	fase_inicial = maxi(1, int(config.get_value("expedicao", "fase_inicial", 1)));
 	vidas = clampi(int(config.get_value("expedicao", "vidas", VIDAS)), 1, VIDAS);
+	cenario = str(config.get_value("expedicao", "cenario", "campos"));
+	if not cenario in Cenarios.LISTA: cenario = "campos";
 
 func salvar():
 	var config = ConfigFile.new();
@@ -141,6 +146,7 @@ func salvar():
 	config.set_value("recordes", "melhor_fase", melhor_fase);
 	config.set_value("expedicao", "fase_inicial", fase_inicial);
 	config.set_value("expedicao", "vidas", vidas);
+	config.set_value("expedicao", "cenario", cenario);
 	config.save(arquivo);
 
 func apagar_tudo():

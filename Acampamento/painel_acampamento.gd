@@ -302,9 +302,25 @@ func desenhar_saida():
 		conteudo.add_child(linha([icone(escolhido, 40), rotulo("%s: %s" % [Progresso.PRATOS[escolhido].nome, Progresso.PRATOS[escolhido].efeito], 18, COR_OK)]));
 	else:
 		texto_livre("Você não comeu nada. Passe na cozinha para ganhar um bônus.");
+	var escolha = [rotulo("Cenário:", 18)];
+	for c in Cenarios.LISTA:
+		var b = botao(("[ %s ]" if c == Progresso.cenario else "%s") % Cenarios.nome(c), escolher_cenario.bind(c), true, 18);
+		b.name = "Cenario_" + c;
+		escolha.append(b);
+	conteudo.add_child(linha(escolha));
+	texto_livre(Cenarios.DESCRICOES[Progresso.cenario], 16);
 	texto_livre("Começa na fase %d. Vidas: %d de %d." % [Progresso.fase_inicial, Progresso.vidas, Progresso.VIDAS], 18);
 	texto_livre("A cada 5 fases aparece um chefe sorteado. Morrendo, você perde o que achou na fase, volta aqui e recua uma fase; sem vidas, recomeça da fase 1 com metade das sementes.", 16);
 	conteudo.add_child(linha([botao("Partir", partir), botao("Ficar", fechar)]));
+
+func escolher_cenario(cenario: String):
+	Sfx.play("ui_click");
+	Progresso.cenario = cenario;
+	Progresso.salvar();
+	redesenhar();
+	#Volta o foco para o cenário escolhido (redesenhar o põe no primeiro botão)
+	var b = conteudo.find_child("Cenario_" + cenario, true, false);
+	if b: (func(): if is_instance_valid(b): b.grab_focus()).call_deferred();
 
 func partir():
 	Sfx.play("ui_confirm");
