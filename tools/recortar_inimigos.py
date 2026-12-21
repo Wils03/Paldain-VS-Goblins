@@ -1,0 +1,320 @@
+"""Refaz os inimigos dos biomas a partir das folhas do Wilson (tools/arte_inimigos/).
+
+As folhas vieram num traço mais liso e maior que o do Tiny Swords, com quadros
+virando de lado e sem caminhada. Este script:
+  1. recorta cada quadro e tira o fundo e a sombra pintada;
+  2. vira os quadros para o mesmo lado (direita) e alinha pelos pés;
+  3. reduz para o tamanho dos goblins, passa para uma paleta curta e põe o
+     contorno escuro e a sombra no chão do Tiny Swords;
+  4. monta as animações: parado, caminhada (feita com as pernas recortadas
+     de uma pose de lado) e ataque.
+
+Saída: Enimes/<inimigo>/<inimigo>.png, quadros de 192x192, uma fileira por
+animação (Idle, Run, Attack), os pés em (96, 133) como nos goblins.
+
+Uso: python tools/recortar_inimigos.py   (precisa de Pillow e numpy)
+"""
+import os
+from collections import deque
+import numpy as np
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+
+RAIZ = os.path.normpath(os.path.join(os.path.dirname(__file__), '..'))
+FOLHAS = os.path.join(RAIZ, 'tools', 'arte_inimigos')
+
+CELULA = 192
+PES = (96, 133)
+CONTORNO = (22, 28, 46)
+SOMBRA = (22, 28, 46, 80)
+# margem em volta de cada quadro recortado; as coordenadas escritas abaixo
+# (caixas, pivôs) são do quadro sem margem, e as funções somam M
+M = 40
+
+
+# ---------------------------------------------------------------- recorte
+def inundar(livre):
+    """Pixels de 'livre' ligados à borda do recorte."""
+    f = np.zeros_like(livre)
+    f[0, :] = livre[0, :]; f[-1, :] = livre[-1, :]
+    f[:, 0] = livre[:, 0]; f[:, -1] = livre[:, -1]
+    while True:
+        g = f.copy()
+        g[1:] |= f[:-1]; g[:-1] |= f[1:]; g[:, 1:] |= f[:, :-1]; g[:, :-1] |= f[:, 1:]
+        g &= livre
+        if (g == f).all():
+            return f
+        f = g
+
+
+def bolsoes(cand, minimo):
+    """Manchas de 'cand' com pelo menos 'minimo' pixels (fundo preso entre partes)."""
+    h, w = cand.shape
+    vis = np.zeros_like(cand); out = np.zeros_like(cand)
+    for y0, x0 in zip(*np.nonzero(cand)):
+        if vis[y0, x0]:
+            continue
+        q = deque([(y0, x0)]); vis[y0, x0] = True; comp = []
+        while q:
+            y, x = q.popleft(); comp.append((y, x))
+            for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= yy < h and 0 <= xx < w and cand[yy, xx] and not vis[yy, xx]:
+                    vis[yy, xx] = True; q.append((yy, xx))
+        if len(comp) >= minimo:
+            for y, x in comp:
+                out[y, x] = True
+    return out
+
+
+def mascara(a, fundo_cor, tol=16):
+    d = np.abs(a - fundo_cor).sum(2)
+    fundo = inundar(d <= tol)
+    # a sombra azulada pintada no chão (só na parte de baixo do quadro)
+    sombra = ((np.abs(a - np.array([64, 90, 110])).sum(2) < 45)
+              | (np.abs(a - np.array([48, 66, 84])).sum(2) < 35) | (d <= 40))
+    baixo = np.zeros_like(sombra); baixo[int(a.shape[0] * 0.78):] = True
+    fundo |= inundar(fundo | (sombra & baixo))
+    fundo |= bolsoes((d <= tol) & ~fundo, 120)
+    m = Image.fromarray((~fundo * 255).astype('uint8'))
+    m = m.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    return np.asarray(m) > 0
+
+
+def recortar(arquivo, linhas, colunas):
+    """Dicionário 'LC' (linha, coluna) -> quadro RGBA no tamanho original."""
+    a = np.asarray(Image.open(os.path.join(FOLHAS, arquivo)).convert('RGB')).astype(int)
+    fundo_cor = a[5, 5]
+    q = {}
+    for r, (y0, y1) in enumerate(linhas):
+        for c, (x0, x1) in enumerate(colunas):
+            sub = a[max(0, y0 - 6):min(1024, y1 + 6), max(0, x0 - 6):min(1024, x1 + 6)]
+            m = mascara(sub, fundo_cor)
+            im = Image.fromarray(np.dstack([sub, m * 255]).astype('uint8'), 'RGBA')
+            com_margem = Image.new('RGBA', (im.width + 2 * M, im.height + 2 * M), (0, 0, 0, 0))
+            com_margem.paste(im, (M, M))
+            q[f'{r}{c}'] = com_margem
+    return q
+
+
+# ---------------------------------------------------------------- ajuste
+def ancora(im, faixa_topo):
+    """(x, y) no tamanho original: x = centro da cabeça/tronco, y = pés."""
+    m = np.asarray(im)[:, :, 3] > 0
+    ys, xs = np.nonzero(m)
+    linhas = np.nonzero(m.sum(1) >= 4)[0]   # ignora pontinhos soltos
+    topo, fundo = linhas.min(), linhas.max()
+    a, b = faixa_topo
+    sel = (ys >= topo + (fundo - topo) * a) & (ys <= topo + (fundo - topo) * b)
+    return float(xs[sel].mean()), float(fundo)
+
+
+def separar(im, caixa):
+    """Tira a parte dentro da caixa (ou da soma de várias caixas): devolve
+    (resto, peça), ambos do tamanho do quadro."""
+    caixas = caixa if isinstance(caixa, list) else [caixa]
+    peca = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    resto = im.copy()
+    for cx in caixas:
+        x0, y0, x1, y1 = (v + M for v in cx)
+        peca.paste(im.crop((x0, y0, x1, y1)), (x0, y0))
+        ImageDraw.Draw(resto).rectangle((x0, y0, x1 - 1, y1 - 1), fill=(0, 0, 0, 0))
+    return resto, peca
+
+
+def mexer(peca, pivo, angulo=0.0, desloc=(0, 0)):
+    """Gira a peça em volta do pivô (positivo = anti-horário: o pé vai para a frente)
+    e depois a desloca."""
+    return peca.rotate(angulo, resample=Image.NEAREST, center=(pivo[0] + M, pivo[1] + M),
+                       translate=desloc)
+
+
+def compor(*camadas):
+    out = Image.new('RGBA', camadas[0].size, (0, 0, 0, 0))
+    for c in camadas:
+        out.alpha_composite(c)
+    return out
+
+
+def caminhar(im, perna_tras, perna_frente, abertura, erguer, braco=None, quadros=6):
+    """Caminhada de lado, por peças: cada perna (caixa, pivô no quadril) balança
+    em volta do quadril, a de trás e a da frente em oposição, e a que vai para a
+    frente sobe um pouco (o pé sai do chão). 'abertura' é o ângulo entre as duas
+    pernas no quadro original. O braço de trás (caixa, pivô no ombro, ângulo)
+    balança junto. O corpo sobe e desce sozinho: o quadro é alinhado pelo pé
+    que está no chão."""
+    corpo, pt = separar(im, perna_tras[0])
+    corpo, pf = separar(corpo, perna_frente[0])
+    if braco:
+        corpo, pb = separar(corpo, braco[0])
+    out = []
+    for k in range(quadros):
+        fase = 2 * np.pi * k / quadros
+        meio = (1 - np.cos(fase)) / 2          # 0 = pose original, 1 = pernas trocadas
+        rf, rt = -abertura * meio, abertura * meio
+        sobe_f = erguer * max(0.0, -np.sin(fase))   # a da frente volta para a frente
+        sobe_t = erguer * max(0.0, np.sin(fase))    # a de trás vai para a frente
+        camadas = [mexer(pt, perna_tras[1], rt, (0, -round(sobe_t)))]
+        if braco:
+            camadas.append(mexer(pb, braco[1], braco[2] * np.cos(fase)))
+        camadas += [mexer(pf, perna_frente[1], rf, (0, -round(sobe_f))), corpo]
+        out.append(compor(*camadas))
+    return out
+
+
+def respirar(im, quadril, desce=(0, 2, 3, 2)):
+    """Parado: o tronco desce e sobe um pouco sobre as pernas."""
+    corpo, pernas = separar(im, (-M, quadril, im.width, im.height))
+    return [compor(pernas, mexer(corpo, (0, 0), 0, (0, d))) for d in desce]
+
+
+def inclinar(im, quadril, pivo, angulo, desloc):
+    """Tronco (tudo acima do quadril) inclina em volta do pivô e avança/recua."""
+    pernas, tronco = separar(im, (-M, -M, im.width, quadril))
+    return compor(pernas, mexer(tronco, pivo, angulo, desloc))
+
+
+def sem_pontinhos(im, minimo):
+    """Tira manchas soltas pequenas (riscos de movimento)."""
+    a = np.asarray(im).copy()
+    manter = bolsoes(a[:, :, 3] > 0, minimo)
+    a[~manter] = 0
+    return Image.fromarray(a, 'RGBA')
+
+
+def reduzir(im, escala):
+    """Reduz sem franja: média com alfa pré-multiplicado, alfa cortado em 50%."""
+    a = np.asarray(im).astype(float)
+    pm = a.copy(); pm[:, :, :3] *= a[:, :, 3:4] / 255.0
+    w, h = im.size
+    nw, nh = max(1, round(w * escala)), max(1, round(h * escala))
+    p = Image.fromarray(pm.clip(0, 255).astype('uint8'), 'RGBA').resize((nw, nh), Image.BOX)
+    p = np.asarray(p).astype(float)
+    al = p[:, :, 3:4]
+    rgb = np.where(al > 0, p[:, :, :3] * 255.0 / np.maximum(al, 1), 0)
+    alfa = np.where(p[:, :, 3] >= 128, 255, 0)
+    return Image.fromarray(np.dstack([rgb, alfa]).clip(0, 255).astype('uint8'), 'RGBA')
+
+
+def no_quadro(im, anc, escala, saturacao):
+    p = reduzir(im, escala)
+    # cores mais vivas, como as do Tiny Swords
+    rgb = ImageEnhance.Color(p.convert('RGB')).enhance(saturacao)
+    rgb = ImageEnhance.Contrast(rgb).enhance(1.1)
+    p = Image.merge('RGBA', (*rgb.split(), p.getchannel('A')))
+    q = Image.new('RGBA', (CELULA, CELULA), (0, 0, 0, 0))
+    q.alpha_composite(p, (round(PES[0] - anc[0] * escala), round(PES[1] - anc[1] * escala)))
+    return q
+
+
+def paleta(quadros, cores):
+    """Paleta única para todos os quadros do inimigo (mediana das cores opacas)."""
+    px = np.concatenate([np.asarray(q)[:, :, :3][np.asarray(q)[:, :, 3] > 0] for q in quadros])
+    amostra = Image.fromarray(px.reshape(1, -1, 3).astype('uint8'), 'RGB')
+    return amostra.quantize(colors=cores, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+
+
+def estilizar(q, pal, largura_sombra):
+    a = np.asarray(q)
+    opaco = a[:, :, 3] > 0
+    rgb = Image.fromarray(a[:, :, :3], 'RGB').quantize(palette=pal, dither=Image.Dither.NONE).convert('RGB')
+    rgb = np.asarray(rgb).copy()
+    # tons muito escuros viram o contorno do Tiny Swords
+    luma = rgb @ np.array([0.299, 0.587, 0.114])
+    rgb[(luma < 52) & opaco] = CONTORNO
+    # contorno de 1 pixel por fora da silhueta
+    borda = np.zeros_like(opaco)
+    borda[1:] |= opaco[:-1]; borda[:-1] |= opaco[1:]; borda[:, 1:] |= opaco[:, :-1]; borda[:, :-1] |= opaco[:, 1:]
+    borda &= ~opaco
+    rgb[borda] = CONTORNO
+    alfa = np.where(opaco | borda, 255, 0)
+    corpo = Image.fromarray(np.dstack([rgb, alfa]).astype('uint8'), 'RGBA')
+    # sombra no chão, embaixo de tudo
+    out = Image.new('RGBA', (CELULA, CELULA), (0, 0, 0, 0))
+    lw, lh = largura_sombra
+    ImageDraw.Draw(out).ellipse((PES[0] - lw // 2, PES[1] - lh // 2 + 1, PES[0] + lw // 2, PES[1] + lh // 2 + 1), fill=SOMBRA)
+    out.alpha_composite(corpo)
+    return out
+
+
+def montar(nome, animacoes, escala, cores, sombra, faixa_topo, saturacao=1.6):
+    """animacoes: lista de (nome, [quadros RGBA originais]) já virados para a direita."""
+    todos = []
+    for _, quadros in animacoes:
+        for item in quadros:
+            # (quadro, x fixo): quadros feitos de uma mesma pose usam o x da pose,
+            # senão a inclinação do tronco seria desfeita pelo alinhamento
+            im, x = item if isinstance(item, tuple) else (item, None)
+            ax, ay = ancora(im, faixa_topo)
+            todos.append(no_quadro(im, (ax if x is None else x, ay), escala, saturacao))
+    pal = paleta(todos, cores)
+    larg = max(len(q) for _, q in animacoes)
+    folha = Image.new('RGBA', (CELULA * larg, CELULA * len(animacoes)), (0, 0, 0, 0))
+    i = 0
+    for r, (_, quadros) in enumerate(animacoes):
+        for c in range(len(quadros)):
+            folha.alpha_composite(estilizar(todos[i], pal, sombra), (c * CELULA, r * CELULA))
+            i += 1
+    pasta = os.path.join(RAIZ, 'Enimes', nome)
+    os.makedirs(pasta, exist_ok=True)
+    folha.save(os.path.join(pasta, nome + '.png'))
+    print(nome, [(n, len(q)) for n, q in animacoes])
+
+
+def esp(im):
+    return im.transpose(Image.FLIP_LEFT_RIGHT)
+
+
+# ---------------------------------------------------------------- inimigos
+# Na folha, os quadros de frente não andam e o golpe muda de lado a cada quadro.
+# As animações são refeitas a partir de UMA pose de lado de cada um:
+# pernas e braço recortados e girados em volta do quadril/ombro.
+def esqueleto():
+    q = recortar('esqueleto_gelo.webp',
+                 [(50, 244), (306, 501), (529, 674), (694, 840), (857, 1013)],
+                 [(36, 242), (279, 506), (534, 745), (792, 1003)])
+    lado = sem_pontinhos(q['33'], 30)    # de lado, lança para a frente
+    golpe, _ = separar(q['41'], (132, 138, 144, 162))   # risco solto ao lado do pé
+    golpe = sem_pontinhos(golpe, 20)     # estocada (com riscos de movimento)
+    golpe_limpo = sem_pontinhos(golpe, 80)
+    x_lado = ancora(lado, (0.0, 0.3))[0]    # pelo crânio
+    x_golpe = ancora(golpe_limpo, (0.0, 0.3))[0]
+
+    parado = [(f, x_lado) for f in respirar(lado, 121)]
+    run = [(f, x_lado) for f in caminhar(
+        lado,
+        perna_tras=((70, 121, 104, 160), (88, 121)),   # sem a ponta do cabo da lança
+        perna_frente=((104, 121, 148, 160), (116, 121)),
+        abertura=34, erguer=7)]
+    # preparo (tronco recua), estocada (avança com os riscos), volta
+    pivo = (95, 118)
+    ataque = [(lado, x_lado),
+              (inclinar(golpe_limpo, 118, pivo, 7, (-6, 0)), x_golpe),
+              (inclinar(golpe_limpo, 118, pivo, 11, (-11, 0)), x_golpe),
+              (inclinar(golpe, 118, pivo, -6, (8, 0)), x_golpe),
+              (inclinar(golpe, 118, pivo, -8, (12, 0)), x_golpe),
+              (golpe_limpo, x_golpe)]
+    montar('esqueleto_gelo', [('Idle', parado), ('Run', run), ('Attack', ataque)],
+           escala=0.40, cores=18, sombra=(40, 10), faixa_topo=(0.0, 0.3))
+
+
+def yeti():
+    q = recortar('yeti.webp',
+                 [(28, 240), (281, 496), (521, 760), (790, 1006)],
+                 [(10, 245), (264, 502), (514, 765), (785, 1007)])
+    lado = q['32']                       # de lado, virado para a direita
+    x_lado = ancora(lado, (0.35, 0.75))[0]
+    parado = [(f, x_lado) for f in respirar(lado, 150)]
+    run = [(f, x_lado) for f in caminhar(
+        lado,
+        perna_tras=((60, 172, 122, 230), (98, 172)),
+        # a ponta da mão da frente desce até perto do joelho: fica fora da perna
+        perna_frente=([(128, 170, 170, 230), (170, 190, 192, 230)], (155, 170)),
+        abertura=28, erguer=8)]
+    # soco no chão (de frente): punhos, braços para cima, desce e afunda as mãos
+    ataque = [q['13'], q['10'], q['20'], q['20'], q['21'], q['22'], q['22'], q['23']]
+    montar('yeti', [('Idle', parado), ('Run', run), ('Attack', ataque)],
+           escala=0.50, cores=18, sombra=(76, 16), faixa_topo=(0.35, 0.75))
+
+
+if __name__ == '__main__':
+    esqueleto()
+    yeti()

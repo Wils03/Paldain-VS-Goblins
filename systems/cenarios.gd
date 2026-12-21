@@ -5,12 +5,14 @@ class_name Cenarios
 #  tools/recortar_cenarios.py gera as imagens);
 #- na neve e na fazenda as árvores e os enfeites do mapa saem e cada cenário
 #  espalha os seus com uma disposição própria (sorteio com semente fixa: o mapa
-#  é sempre o mesmo para o mesmo cenário).
+#  é sempre o mesmo para o mesmo cenário);
+#- na neve, parte dos goblins de tocha que nascem pelo mapa vira esqueleto de
+#  gelo e, a partir do minuto 3, um yeti entra na roda (as casas seguem goblins).
 const LISTA = ["campos", "neve", "fazenda"];
 const NOMES = {"campos": "Campos", "neve": "Neve", "fazenda": "Fazenda"};
 const DESCRICOES = {
 	"campos": "Grama e areia: a terra dos goblins de sempre.",
-	"neve": "Bosques nevados, rochedos, cristais de gelo e lagos congelados.",
+	"neve": "Bosques nevados, lagos congelados, esqueletos de gelo e um yeti.",
 	"fazenda": "Campo aberto com roças, cercas, feno e coelhos.",
 };
 const PASTA = "res://Cenarios/%s/";
@@ -18,6 +20,15 @@ const SITIO = "res://Acampamento/sitio/%s.png";
 const COELHO = preload("res://Misc/coelho.tscn");
 const ARVORE = preload("res://Misc/tree.tscn");
 const COELHOS = {"neve": 6, "fazenda": 10};
+
+#INIMIGOS DA NEVE: fatia da cota dos goblins de tocha que vira esqueleto e
+#quantos yetis entram nas fases a partir de YETI_DESDE minutos
+const TOCHA = "res://Enimes/goblin_torch.tscn";
+const ESQUELETO = "res://Enimes/esqueleto_gelo.tscn";
+const YETI = "res://Enimes/yeti.tscn";
+const FATIA_ESQUELETOS = 0.6;
+const YETIS = 1;
+const YETI_DESDE = 3.0;
 
 #Folha original -> nome da folha do cenário (só troca se o cenário tiver a dele)
 const TROCAS = {
@@ -56,6 +67,7 @@ static func aplicar(mapa: Node, cenario: String):
 				var t = textura(cenario, "casa");
 				if t: n.texture = t;
 	disposicao.montar();
+	trocar_inimigos(mapa, cenario);
 
 #A TileSet vem da cena e fica guardada no cache: troca numa cópia
 static func trocar_folhas(tm: TileMap, cenario: String):
@@ -81,6 +93,32 @@ static func trocar_casa_goblin(casa: Node, cenario: String):
 		if destruida: casa.destroyed_texture = destruida;
 		casa.texture = casa.destroyed_texture if estava_destruida else inteira;
 
+
+#As fases do MobSpawner vêm da cena (cache): troca em cópias
+static func trocar_inimigos(mapa: Node, cenario: String):
+	if cenario != "neve": return
+	var spawner = mapa.get_node_or_null("MobSpawner");
+	if not spawner: return
+	var esqueleto: PackedScene = load(ESQUELETO);
+	var yeti: PackedScene = load(YETI);
+	var novas: Array[SpawnFase] = [];
+	for fase in spawner.fases:
+		if not fase: continue
+		var copia: SpawnFase = fase.duplicate();
+		var cotas: Dictionary[PackedScene, int] = {};
+		for cena in fase.cotas:
+			var n: int = fase.cotas[cena];
+			if cena.resource_path == TOCHA:
+				var esqueletos = ceili(n * FATIA_ESQUELETOS);
+				cotas[esqueleto] = esqueletos;
+				if n - esqueletos > 0: cotas[cena] = n - esqueletos;
+			else:
+				cotas[cena] = n;
+		if fase.a_partir_do_minuto >= YETI_DESDE:
+			cotas[yeti] = YETIS;
+		copia.cotas = cotas;
+		novas.append(copia);
+	spawner.fases = novas;
 
 #Monta a disposição de um cenário sobre o chão livre do mapa
 class Disposicao:

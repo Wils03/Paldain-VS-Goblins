@@ -1,0 +1,196 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Enimes/enemy.gd" id="1_enemy"]
+[ext_resource type="PackedScene" path="res://Misc/skull.tscn" id="2_skull"]
+[ext_resource type="Texture2D" path="res://Enimes/yeti/yeti.png" id="3_folha"]
+[ext_resource type="Script" path="res://Enimes/comportamentos/follow_player.gd" id="4_follow"]
+[ext_resource type="PackedScene" path="res://Enimes/comportamentos/loot.tscn" id="5_loot"]
+[ext_resource type="PackedScene" path="res://Misc/coin.tscn" id="6_coin"]
+[ext_resource type="PackedScene" path="res://Misc/gold.tscn" id="7_gold"]
+[ext_resource type="PackedScene" path="res://Misc/bife.tscn" id="8_bife"]
+[ext_resource type="PackedScene" path="res://Misc/shield_potion.tscn" id="9_escudo"]
+[ext_resource type="PackedScene" path="res://Misc/golden_bife.tscn" id="10_dourado"]
+[ext_resource type="PackedScene" path="res://Misc/semente.tscn" id="11_semente"]
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_0"]
+atlas = ExtResource("3_folha")
+region = Rect2(0, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_1"]
+atlas = ExtResource("3_folha")
+region = Rect2(192, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_2"]
+atlas = ExtResource("3_folha")
+region = Rect2(384, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Idle_3"]
+atlas = ExtResource("3_folha")
+region = Rect2(576, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_0"]
+atlas = ExtResource("3_folha")
+region = Rect2(0, 192, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_1"]
+atlas = ExtResource("3_folha")
+region = Rect2(192, 192, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_2"]
+atlas = ExtResource("3_folha")
+region = Rect2(384, 192, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_3"]
+atlas = ExtResource("3_folha")
+region = Rect2(576, 192, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_4"]
+atlas = ExtResource("3_folha")
+region = Rect2(768, 192, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Run_5"]
+atlas = ExtResource("3_folha")
+region = Rect2(960, 192, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Attack_0"]
+atlas = ExtResource("3_folha")
+region = Rect2(0, 384, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Attack_1"]
+atlas = ExtResource("3_folha")
+region = Rect2(192, 384, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Attack_2"]
+atlas = ExtResource("3_folha")
+region = Rect2(384, 384, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Attack_3"]
+atlas = ExtResource("3_folha")
+region = Rect2(576, 384, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Attack_4"]
+atlas = ExtResource("3_folha")
+region = Rect2(768, 384, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Attack_5"]
+atlas = ExtResource("3_folha")
+region = Rect2(960, 384, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Attack_6"]
+atlas = ExtResource("3_folha")
+region = Rect2(1152, 384, 192, 192)
+
+[sub_resource type="AtlasTexture" id="Atlas_Attack_7"]
+atlas = ExtResource("3_folha")
+region = Rect2(1344, 384, 192, 192)
+
+[sub_resource type="SpriteFrames" id="Quadros"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_Idle_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Idle_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Idle_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Idle_3")
+}],
+"loop": true,
+"name": &"Idle",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_Run_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Run_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Run_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Run_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Run_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Run_5")
+}],
+"loop": true,
+"name": &"Run",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_Attack_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Attack_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Attack_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Attack_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Attack_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Attack_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Attack_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Attack_7")
+}],
+"loop": true,
+"name": &"Attack",
+"speed": 10.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="Capsula"]
+radius = 18.0
+height = 58.0
+
+[node name="Yeti" type="CharacterBody2D" groups=["enemies"]]
+collision_layer = 4
+collision_mask = 3
+motion_mode = 1
+script = ExtResource("1_enemy")
+attack_enemy = 2
+health = 70.0
+death_prefab = ExtResource("2_skull")
+drop_chance = 0.9
+drops_extras = Array[PackedScene]([ExtResource("9_escudo"), ExtResource("10_dourado"), ExtResource("11_semente")])
+chances_extras = Array[float]([0.25, 0.06, 0.1])
+separation_radius = 64.0
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("Quadros")
+animation = &"Run"
+autoplay = "Run"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 16)
+rotation = 1.5708
+shape = SubResource("Capsula")
+
+[node name="Follow Player" type="Node" parent="."]
+script = ExtResource("4_follow")
+speed = 0.65
+attack_side_animation = "Attack"
+
+[node name="Loot" parent="." instance=ExtResource("5_loot")]
+loot = Array[PackedScene]([ExtResource("6_coin"), ExtResource("7_gold"), ExtResource("8_bife")])
+drop_chances = Array[float]([0.3, 0.45, 0.25])
+
+[node name="DamageDigitMarker" type="Marker2D" parent="."]
+position = Vector2(0, -80)
