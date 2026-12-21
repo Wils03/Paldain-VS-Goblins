@@ -19,7 +19,7 @@ extends Node
 @export var cor: Color = Color(0.55, 0.85, 1.0);
 #Quadro do ataque que mostra a lança recuada (preparo) e a estocada (dash)
 @export var quadro_preparo: int = 2;
-@export var quadro_dash: int = 4;
+@export var quadro_dash: int = 3;
 
 #Centro da colisão (os pés) em relação à posição do inimigo
 const PES = Vector2(0, 17);
