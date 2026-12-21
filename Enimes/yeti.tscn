@@ -80,6 +80,10 @@ region = Rect2(960, 384, 192, 192)
 atlas = ExtResource("3_folha")
 region = Rect2(1152, 384, 192, 192)
 
+[sub_resource type="AtlasTexture" id="Atlas_Attack_7"]
+atlas = ExtResource("3_folha")
+region = Rect2(1344, 384, 192, 192)
+
 [sub_resource type="SpriteFrames" id="Quadros"]
 animations = [{
 "frames": [{
@@ -143,10 +147,13 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("Atlas_Attack_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_Attack_7")
 }],
 "loop": true,
 "name": &"Attack",
-"speed": 9.0
+"speed": 10.0
 }]
 
 [sub_resource type="CapsuleShape2D" id="Capsula"]

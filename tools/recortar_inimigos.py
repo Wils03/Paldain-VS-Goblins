@@ -7,7 +7,7 @@ virando de lado e sem caminhada. Este script:
   3. reduz para o tamanho dos goblins, passa para uma paleta curta e põe o
      contorno escuro e a sombra no chão do Tiny Swords;
   4. monta as animações: parado, caminhada (feita com as pernas recortadas
-     do quadro de frente) e ataque.
+     de uma pose de lado) e ataque.
 
 Saída: Enimes/<inimigo>/<inimigo>.png, quadros de 192x192, uma fileira por
 animação (Idle, Run, Attack), os pés em (96, 133) como nos goblins.
@@ -26,6 +26,9 @@ CELULA = 192
 PES = (96, 133)
 CONTORNO = (22, 28, 46)
 SOMBRA = (22, 28, 46, 80)
+# margem em volta de cada quadro recortado; as coordenadas escritas abaixo
+# (caixas, pivôs) são do quadro sem margem, e as funções somam M
+M = 40
 
 
 # ---------------------------------------------------------------- recorte
@@ -85,7 +88,10 @@ def recortar(arquivo, linhas, colunas):
         for c, (x0, x1) in enumerate(colunas):
             sub = a[max(0, y0 - 6):min(1024, y1 + 6), max(0, x0 - 6):min(1024, x1 + 6)]
             m = mascara(sub, fundo_cor)
-            q[f'{r}{c}'] = Image.fromarray(np.dstack([sub, m * 255]).astype('uint8'), 'RGBA')
+            im = Image.fromarray(np.dstack([sub, m * 255]).astype('uint8'), 'RGBA')
+            com_margem = Image.new('RGBA', (im.width + 2 * M, im.height + 2 * M), (0, 0, 0, 0))
+            com_margem.paste(im, (M, M))
+            q[f'{r}{c}'] = com_margem
     return q
 
 
@@ -101,30 +107,77 @@ def ancora(im, faixa_topo):
     return float(xs[sel].mean()), float(fundo)
 
 
-def andar(im, quadril, perna_esq, perna_dir, erguer, balanco):
-    """Caminhada de frente: ergue uma perna de cada vez e balança o corpo.
-    quadril: y onde as pernas começam; pernas: (x0, x1) de cada uma."""
-    w, h = im.size
-    corpo = im.copy()
-    ImageDraw.Draw(corpo).rectangle((perna_esq[0], quadril, perna_dir[1], h), fill=(0, 0, 0, 0))
-    pe = im.crop((perna_esq[0], quadril, perna_esq[1], h))
-    pd = im.crop((perna_dir[0], quadril, perna_dir[1], h))
-    # (perna esq. erguida, perna dir. erguida, corpo sobe, corpo de lado)
-    # o corpo nunca sobe acima do quadril (abriria um vão): ele desce no apoio
-    b = balanco
-    passos = [(0, 0, -b, 0), (erguer, 0, 0, -b), (erguer // 3, 0, -b // 2, 0),
-              (0, 0, -b, 0), (0, erguer, 0, b), (0, erguer // 3, -b // 2, 0)]
-    out = []
-    for le, ld, sobe, lado in passos:
-        q = Image.new('RGBA', (w, h + erguer), (0, 0, 0, 0))
-        # a parte da perna que subiria para dentro do corpo fica escondida
-        q.alpha_composite(pe.crop((0, le, pe.width, pe.height)), (perna_esq[0], quadril))
-        q.alpha_composite(pd.crop((0, ld, pd.width, pd.height)), (perna_dir[0], quadril))
-        tmp = Image.new('RGBA', q.size, (0, 0, 0, 0))
-        tmp.alpha_composite(corpo, (lado, -sobe))
-        q.alpha_composite(tmp)
-        out.append(q.crop((0, 0, w, h)))
+def separar(im, caixa):
+    """Tira a parte dentro da caixa (ou da soma de várias caixas): devolve
+    (resto, peça), ambos do tamanho do quadro."""
+    caixas = caixa if isinstance(caixa, list) else [caixa]
+    peca = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    resto = im.copy()
+    for cx in caixas:
+        x0, y0, x1, y1 = (v + M for v in cx)
+        peca.paste(im.crop((x0, y0, x1, y1)), (x0, y0))
+        ImageDraw.Draw(resto).rectangle((x0, y0, x1 - 1, y1 - 1), fill=(0, 0, 0, 0))
+    return resto, peca
+
+
+def mexer(peca, pivo, angulo=0.0, desloc=(0, 0)):
+    """Gira a peça em volta do pivô (positivo = anti-horário: o pé vai para a frente)
+    e depois a desloca."""
+    return peca.rotate(angulo, resample=Image.NEAREST, center=(pivo[0] + M, pivo[1] + M),
+                       translate=desloc)
+
+
+def compor(*camadas):
+    out = Image.new('RGBA', camadas[0].size, (0, 0, 0, 0))
+    for c in camadas:
+        out.alpha_composite(c)
     return out
+
+
+def caminhar(im, perna_tras, perna_frente, abertura, erguer, braco=None, quadros=6):
+    """Caminhada de lado, por peças: cada perna (caixa, pivô no quadril) balança
+    em volta do quadril, a de trás e a da frente em oposição, e a que vai para a
+    frente sobe um pouco (o pé sai do chão). 'abertura' é o ângulo entre as duas
+    pernas no quadro original. O braço de trás (caixa, pivô no ombro, ângulo)
+    balança junto. O corpo sobe e desce sozinho: o quadro é alinhado pelo pé
+    que está no chão."""
+    corpo, pt = separar(im, perna_tras[0])
+    corpo, pf = separar(corpo, perna_frente[0])
+    if braco:
+        corpo, pb = separar(corpo, braco[0])
+    out = []
+    for k in range(quadros):
+        fase = 2 * np.pi * k / quadros
+        meio = (1 - np.cos(fase)) / 2          # 0 = pose original, 1 = pernas trocadas
+        rf, rt = -abertura * meio, abertura * meio
+        sobe_f = erguer * max(0.0, -np.sin(fase))   # a da frente volta para a frente
+        sobe_t = erguer * max(0.0, np.sin(fase))    # a de trás vai para a frente
+        camadas = [mexer(pt, perna_tras[1], rt, (0, -round(sobe_t)))]
+        if braco:
+            camadas.append(mexer(pb, braco[1], braco[2] * np.cos(fase)))
+        camadas += [mexer(pf, perna_frente[1], rf, (0, -round(sobe_f))), corpo]
+        out.append(compor(*camadas))
+    return out
+
+
+def respirar(im, quadril, desce=(0, 2, 3, 2)):
+    """Parado: o tronco desce e sobe um pouco sobre as pernas."""
+    corpo, pernas = separar(im, (-M, quadril, im.width, im.height))
+    return [compor(pernas, mexer(corpo, (0, 0), 0, (0, d))) for d in desce]
+
+
+def inclinar(im, quadril, pivo, angulo, desloc):
+    """Tronco (tudo acima do quadril) inclina em volta do pivô e avança/recua."""
+    pernas, tronco = separar(im, (-M, -M, im.width, quadril))
+    return compor(pernas, mexer(tronco, pivo, angulo, desloc))
+
+
+def sem_pontinhos(im, minimo):
+    """Tira manchas soltas pequenas (riscos de movimento)."""
+    a = np.asarray(im).copy()
+    manter = bolsoes(a[:, :, 3] > 0, minimo)
+    a[~manter] = 0
+    return Image.fromarray(a, 'RGBA')
 
 
 def reduzir(im, escala):
@@ -186,8 +239,12 @@ def montar(nome, animacoes, escala, cores, sombra, faixa_topo, saturacao=1.6):
     """animacoes: lista de (nome, [quadros RGBA originais]) já virados para a direita."""
     todos = []
     for _, quadros in animacoes:
-        for im in quadros:
-            todos.append(no_quadro(im, ancora(im, faixa_topo), escala, saturacao))
+        for item in quadros:
+            # (quadro, x fixo): quadros feitos de uma mesma pose usam o x da pose,
+            # senão a inclinação do tronco seria desfeita pelo alinhamento
+            im, x = item if isinstance(item, tuple) else (item, None)
+            ax, ay = ancora(im, faixa_topo)
+            todos.append(no_quadro(im, (ax if x is None else x, ay), escala, saturacao))
     pal = paleta(todos, cores)
     larg = max(len(q) for _, q in animacoes)
     folha = Image.new('RGBA', (CELULA * larg, CELULA * len(animacoes)), (0, 0, 0, 0))
@@ -207,15 +264,34 @@ def esp(im):
 
 
 # ---------------------------------------------------------------- inimigos
+# Na folha, os quadros de frente não andam e o golpe muda de lado a cada quadro.
+# As animações são refeitas a partir de UMA pose de lado de cada um:
+# pernas e braço recortados e girados em volta do quadril/ombro.
 def esqueleto():
     q = recortar('esqueleto_gelo.webp',
                  [(50, 244), (306, 501), (529, 674), (694, 840), (857, 1013)],
                  [(36, 242), (279, 506), (534, 745), (792, 1003)])
-    # linha 0: parado de frente (01 e 03 vêm espelhados); linha 1: de costas;
-    # linha 2: golpe para a esquerda; linhas 3-4: golpe para a direita
-    parado = [q['00'], esp(q['01']), q['02'], esp(q['03'])]
-    run = andar(q['00'], quadril=158, perna_esq=(60, 100), perna_dir=(100, 140), erguer=10, balanco=4)
-    ataque = [q['30'], q['31'], q['40'], q['41'], q['41'], q['42']]
+    lado = sem_pontinhos(q['33'], 30)    # de lado, lança para a frente
+    golpe, _ = separar(q['41'], (132, 138, 144, 162))   # risco solto ao lado do pé
+    golpe = sem_pontinhos(golpe, 20)     # estocada (com riscos de movimento)
+    golpe_limpo = sem_pontinhos(golpe, 80)
+    x_lado = ancora(lado, (0.0, 0.3))[0]    # pelo crânio
+    x_golpe = ancora(golpe_limpo, (0.0, 0.3))[0]
+
+    parado = [(f, x_lado) for f in respirar(lado, 121)]
+    run = [(f, x_lado) for f in caminhar(
+        lado,
+        perna_tras=((70, 121, 104, 160), (88, 121)),   # sem a ponta do cabo da lança
+        perna_frente=((104, 121, 148, 160), (116, 121)),
+        abertura=34, erguer=7)]
+    # preparo (tronco recua), estocada (avança com os riscos), volta
+    pivo = (95, 118)
+    ataque = [(lado, x_lado),
+              (inclinar(golpe_limpo, 118, pivo, 7, (-6, 0)), x_golpe),
+              (inclinar(golpe_limpo, 118, pivo, 11, (-11, 0)), x_golpe),
+              (inclinar(golpe, 118, pivo, -6, (8, 0)), x_golpe),
+              (inclinar(golpe, 118, pivo, -8, (12, 0)), x_golpe),
+              (golpe_limpo, x_golpe)]
     montar('esqueleto_gelo', [('Idle', parado), ('Run', run), ('Attack', ataque)],
            escala=0.40, cores=18, sombra=(40, 10), faixa_topo=(0.0, 0.3))
 
@@ -224,11 +300,17 @@ def yeti():
     q = recortar('yeti.webp',
                  [(28, 240), (281, 496), (521, 760), (790, 1006)],
                  [(10, 245), (264, 502), (514, 765), (785, 1007)])
-    # linha 0: parado; linha 1: punhos e rugido; linha 2: soco no chão;
-    # linha 3: lado/costas misturados (não usada)
-    parado = [q['00'], q['01'], q['03'], q['01']]
-    run = andar(q['00'], quadril=172, perna_esq=(66, 124), perna_dir=(124, 186), erguer=12, balanco=5)
-    ataque = [q['13'], q['10'], q['20'], q['21'], q['22'], q['22'], q['23']]
+    lado = q['32']                       # de lado, virado para a direita
+    x_lado = ancora(lado, (0.35, 0.75))[0]
+    parado = [(f, x_lado) for f in respirar(lado, 150)]
+    run = [(f, x_lado) for f in caminhar(
+        lado,
+        perna_tras=((60, 172, 122, 230), (98, 172)),
+        # a ponta da mão da frente desce até perto do joelho: fica fora da perna
+        perna_frente=([(128, 170, 170, 230), (170, 190, 192, 230)], (155, 170)),
+        abertura=28, erguer=8)]
+    # soco no chão (de frente): punhos, braços para cima, desce e afunda as mãos
+    ataque = [q['13'], q['10'], q['20'], q['20'], q['21'], q['22'], q['22'], q['23']]
     montar('yeti', [('Idle', parado), ('Run', run), ('Attack', ataque)],
            escala=0.50, cores=18, sombra=(76, 16), faixa_topo=(0.35, 0.75))
 
