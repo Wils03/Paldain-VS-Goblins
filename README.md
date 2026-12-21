@@ -1,7 +1,7 @@
-# Paladin VS Goblins
+# Expedição às Terras Selvagens
 
 ## Descrição
-Paladin VS Goblins é um emocionante jogo que desafia os jogadores a eliminar o máximo possível de hordas de goblins e outros inimigos que surgem pelo caminho. Mergulhe em um ambiente dinâmico e teste suas habilidades e estratégias enquanto enfrenta inimigos desafiadores!
+Expedição às Terras Selvagens é um emocionante jogo que desafia os jogadores a eliminar o máximo possível das hordas de criaturas (goblins, esqueletos de gelo, yetis e outras) que surgem pelo caminho. O jogo se chamava *Paladin vs Goblins*; mudou de nome quando chegaram os outros heróis e as outras criaturas. Mergulhe em um ambiente dinâmico e teste suas habilidades e estratégias enquanto enfrenta inimigos desafiadores!
 
 ### Destaques
 - Hordas que crescem com o tempo, em ondas.
@@ -30,7 +30,7 @@ Este jogo foi desenvolvido utilizando a Godot Engine e programação em GDScript
 
 ## Instalação
 Não se preocupe com a instalação! Para jogar, basta acessar o link abaixo e clicar em "Run Game":
-[Paladin VS Goblins](https://formigon.itch.io/paladins-vs-goblins)
+[Expedição às Terras Selvagens](https://formigon.itch.io/paladins-vs-goblins)
 
 ### Rodar pelo código-fonte
 1. Instale a [Godot Engine 4.6](https://godotengine.org/download).
@@ -48,7 +48,7 @@ A licença do [Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords) não p
 Os ícones dos pratos vêm do *Pixel Art Food Pack*, que também não está no repositório. Sem ele, o jogo usa os ícones próprios de `Acampamento/itens.png`. Para usar os do pacote, copie `Toast.png`, `Carrot stew.png`, `Tomato stew.png` e `Jam pastrie.png` para `Addons/Comidas/` com os nomes `pao.png`, `sopa.png`, `ensopado.png` e `torta.png`.
 
 ### Gerar o executável
-No Godot: **Projeto > Exportar > Windows Desktop > Exportar Projeto**. O executável sai em `exports/windows/PaladinVsGoblins.exe` (a pasta `exports/` não vai para o repositório). É preciso ter os *modelos de exportação* da versão 4.6.2 instalados (**Editor > Gerenciar Modelos de Exportação**).
+No Godot: **Projeto > Exportar > Windows Desktop > Exportar Projeto**. O executável sai em `exports/windows/ExpedicaoTerrasSelvagens.exe` (a pasta `exports/` não vai para o repositório). É preciso ter os *modelos de exportação* da versão 4.6.2 instalados (**Editor > Gerenciar Modelos de Exportação**).
 
 ## Uso
 ### Controles

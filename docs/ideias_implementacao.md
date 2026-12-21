@@ -1,4 +1,4 @@
-# Ideias para implementação — Paladin vs Goblins
+# Ideias para implementação — Expedição às Terras Selvagens
 
 Documento vivo: ideias ainda em discussão. Marque `[x]` quando algo for implementado.
 
