@@ -155,13 +155,14 @@ def compor(*camadas):
     return out
 
 
-def caminhar(im, perna_tras, perna_frente, abertura, erguer, braco=None, quadros=6):
+def caminhar(im, perna_tras, perna_frente, abertura, erguer, braco=None, quadros=6, braco_tras=None):
     """Caminhada de lado, por peças: cada perna (caixa, pivô no quadril) balança
     em volta do quadril, a de trás e a da frente em oposição, e a que vai para a
     frente sobe um pouco (o pé sai do chão). 'abertura' é o ângulo entre as duas
     pernas no quadro original. O braço de trás (caixa, pivô no ombro, ângulo)
     balança junto. O corpo sobe e desce sozinho: o quadro é alinhado pelo pé
-    que está no chão."""
+    que está no chão. 'braco_tras' (peça já recortada, pivô, ângulo) balança ao
+    contrário do outro braço, por trás do corpo."""
     corpo, pt = separar(im, perna_tras[0])
     corpo, pf = separar(corpo, perna_frente[0])
     if braco:
@@ -177,6 +178,8 @@ def caminhar(im, perna_tras, perna_frente, abertura, erguer, braco=None, quadros
         sobe_f = erguer * max(0.0, -np.sin(fase))   # a da frente volta para a frente
         sobe_t = erguer * max(0.0, np.sin(fase))    # a de trás vai para a frente
         camadas = [mexer(pt, perna_tras[1], rt, (0, -round(sobe_t)))]
+        if braco_tras:
+            camadas.append(mexer(braco_tras[0], braco_tras[1], -braco_tras[2] * np.cos(fase)))
         # o braço vai para a frente quando a perna da frente vai para trás
         b = mexer(pb, braco[1], braco[2] * np.cos(fase)) if braco else None
         if b is not None and not braco[3]:
@@ -203,6 +206,13 @@ def bola_de_neve(tamanho, centro, r):
     d.ellipse((x - r, y - r, x + r - 3, y + r - 4), fill=(240, 250, 255))
     d.ellipse((x - r + 3, y - r + 3, x - r + 7, y - r + 7), fill=(255, 255, 255))
     return im
+
+
+def escurecer(im, fator=0.72):
+    """Mesma peça mais escura e azulada: o braço do lado de lá do corpo."""
+    a = np.asarray(im).astype(float).copy()
+    a[:, :, 0] *= fator * 0.92; a[:, :, 1] *= fator * 0.97; a[:, :, 2] *= fator
+    return Image.fromarray(a.clip(0, 255).astype('uint8'), 'RGBA')
 
 
 def gelo(tamanho, pedras, cores=((205, 238, 252), (125, 185, 228), (72, 124, 176))):
@@ -362,6 +372,10 @@ BRACO_YETI = [(138, 116), (160, 110), (196, 131), (210, 150), (216, 178), (210, 
               (178, 192), (176, 168), (172, 164), (150, 161), (130, 142)]
 BARRIGA_YETI = [(132, 112), (158, 110), (168, 135), (175, 166), (150, 162), (128, 144)]
 COTOVELO_YETI = (145, 125)
+# braço de trás (o punho escuro atrás do corpo), as costas que ele cobre e o ombro
+BRACO_TRAS_YETI = [(70, 66), (94, 60), (95, 100), (93, 140), (88, 174), (40, 178), (40, 140), (55, 95)]
+COSTAS_YETI = [(92, 58), (82, 76), (77, 104), (79, 138), (88, 172), (100, 172), (100, 58)]
+OMBRO_YETI = (86, 72)
 
 
 def yeti():
@@ -372,12 +386,15 @@ def yeti():
     x_lado = ancora(lado, (0.35, 0.75))[0]
     corpo, braco = separar_poligono(lado, BRACO_YETI)
     corpo = tapar(corpo, BARRIGA_YETI, (40, 0))
+    corpo, braco_tras = separar_poligono(corpo, BRACO_TRAS_YETI)
+    corpo = tapar(corpo, COSTAS_YETI, (-24, 0))
     parado = [(f, x_lado) for f in respirar(lado, 150)]
     run = [(f, x_lado) for f in caminhar(
         corpo,
         perna_tras=((60, 172, 122, 230), (98, 172)),
         perna_frente=((128, 170, 196, 232), (155, 170)),   # até a ponta do pé
-        abertura=28, erguer=8, braco=(braco, COTOVELO_YETI, 14, True))]
+        abertura=28, erguer=8, braco=(braco, COTOVELO_YETI, 14, True),
+        braco_tras=(braco_tras, OMBRO_YETI, 16))]
 
     # pancada no chão, de lado: o tronco recua e o punho sobe, o tronco cai
     # para a frente e o punho bate no chão à frente, levantando gelo
@@ -385,9 +402,14 @@ def yeti():
     # que fica por baixo e fecha a fresta quando o tronco inclina
     quadril, giro = 178, (112, 168)
 
-    def pose(tronco, cotovelo, pedras=(), avanco=0, passo=0, mao=None):
+    longe = escurecer(braco)
+
+    def pose(tronco, cotovelo, pedras=(), avanco=0, passo=0, mao=None, ombro=0, dois=False):
         """avanco: o corpo vai para a frente; passo: a perna da frente avança
-        (e a de trás estica) para a pancada cair longe dos pés."""
+        (e a de trás estica) para a pancada cair longe dos pés; ombro: giro do
+        braço de trás (positivo = para a frente e para cima); dois: os dois
+        punhos juntos (o de lá é o da frente, mais escuro, um pouco recuado;
+        uma tupla dá o deslocamento dele)."""
         _, cima = separar(corpo, (-M, -M, corpo.width, quadril))
         # (sem o punho de trás, que desce até a cintura e vai junto com o tronco)
         # (dando o passo, o traseiro sobe com o tronco: a faixa começa mais à frente)
@@ -396,7 +418,12 @@ def yeti():
         pernas, frente = separar(pernas, (128, 170, 196, 232))
         pernas, tras = separar(pernas, (60, 172, 128, 232))
         b = mexer(braco if mao is None else mao, COTOVELO_YETI, cotovelo)
-        cima = compor(cima, b)
+        if dois:
+            desloc = dois if isinstance(dois, tuple) else (-12, -6)
+            outro = mexer(longe, COTOVELO_YETI, cotovelo + 6, desloc)
+            cima = compor(outro, cima, b)
+        else:
+            cima = compor(mexer(braco_tras, OMBRO_YETI, ombro), cima, b)
         f = compor(mexer(tras, (98, 172), -passo * 0.6, (avanco // 3, 0)),
                    mexer(pernas, (0, 0), 0, (avanco // 2, 0)),
                    mexer(frente, (155, 170), passo, (avanco, 0)),
@@ -405,22 +432,24 @@ def yeti():
             f = compor(f, gelo(f.size, [(x + avanco, y, r) for x, y, r in pedras]))
         return (f, x_lado)
 
+    # os dois punhos sobem juntos e descem juntos
     ataque = [pose(0, 0),
-              pose(8, 25),
-              pose(12, 45),
-              pose(-10, 15, avanco=8, passo=8),
-              pose(-28, 0, [(204, 212, 12), (178, 214, 9), (226, 220, 9), (192, 198, 8)], avanco=24, passo=18),
-              pose(-28, 0, [(212, 190, 10), (172, 186, 8), (236, 204, 8), (196, 176, 7), (246, 220, 6)], avanco=24, passo=18),
-              pose(-10, 0, [(226, 182, 6), (180, 170, 5), (250, 214, 5)], avanco=10, passo=8)]
+              pose(8, 25, dois=True),
+              pose(12, 45, dois=True),
+              pose(-10, 15, avanco=8, passo=8, dois=True),
+              pose(-28, 0, [(204, 212, 12), (178, 214, 9), (226, 220, 9), (192, 198, 8)], avanco=24, passo=18, dois=(10, -10)),
+              pose(-28, 0, [(212, 190, 10), (172, 186, 8), (236, 204, 8), (196, 176, 7), (246, 220, 6)], avanco=24, passo=18, dois=(10, -10)),
+              pose(-10, 0, [(226, 182, 6), (180, 170, 5), (250, 214, 5)], avanco=10, passo=8, dois=(0, -8))]
     # arremesso da bola de neve: pega a bola, recua com o braço para trás e
     # joga para a frente (a bola sai da mão no quadro 3)
     com_bola = compor(braco, bola_de_neve(braco.size, (204, 168), 11))
+    # (o braço de trás vai para trás no impulso e para a frente ao soltar)
     arremesso = [pose(0, 0, mao=com_bola),
-                 pose(8, 30, mao=com_bola),
-                 pose(13, 55, mao=com_bola),
-                 pose(-8, 20, avanco=6, passo=6),
-                 pose(-12, -5, avanco=8, passo=8),
-                 pose(-4, 0, avanco=3, passo=3)]
+                 pose(8, 30, mao=com_bola, ombro=-15),
+                 pose(13, 55, mao=com_bola, ombro=-25),
+                 pose(-8, 20, avanco=6, passo=6, ombro=15),
+                 pose(-12, -5, avanco=8, passo=8, ombro=28),
+                 pose(-4, 0, avanco=3, passo=3, ombro=6)]
     montar('yeti', [('Idle', parado), ('Run', run), ('Attack', ataque), ('Throw', arremesso)],
            escala=0.50, cores=18, sombra=(76, 16), faixa_topo=(0.35, 0.75))
 

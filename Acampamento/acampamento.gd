@@ -40,6 +40,8 @@ const GRAMADO_CENTRO = Vector2(248, 572);
 const GRAMADO_RAIOS = Vector2(104, 70);
 const POS_FOGUEIRA = Vector2(250, 580);
 const RAIO_USO = 64.0;
+#Colisão de cada canteiro (a caixa de terra); sobra corredor de 30 px entre eles
+const TAMANHO_CANTEIRO = Vector2(100, 40);
 
 @onready var player: Player = $Player
 
@@ -159,6 +161,10 @@ func montar_limites():
 	parede(Rect2(TRILHA_X + meio, a.end.y, 1600, 800));
 	parede(Rect2(-400, 700, 2000, 400));
 
+#O ponto de ordem do player fica uns 10 px acima dos pés: as peças em pé usam o
+#mesmo recuo, senão uma peça logo atrás do player era desenhada por cima das pernas
+const RECUO_ORDEM = 10.0;
+
 #Peça da arte do sítio com o pé em "pes". "ancora" é o ponto da imagem que fica
 #no pé (0.5, 1 = meio da base). z < 0: sempre embaixo de quem anda
 func peca(nome: String, pes: Vector2, ancora: Vector2 = Vector2(0.5, 1.0), z: int = 0) -> Sprite2D:
@@ -167,12 +173,26 @@ func peca(nome: String, pes: Vector2, ancora: Vector2 = Vector2(0.5, 1.0), z: in
 	s.centered = false;
 	s.offset = -s.texture.get_size() * ancora;
 	s.position = pes;
+	if z == 0:
+		s.position.y -= RECUO_ORDEM;
+		s.offset.y += RECUO_ORDEM;
 	s.z_index = z;
 	add_child(s);
 	return s;
 
 func obstaculo(pos: Vector2, tamanho: Vector2):
 	parede(Rect2(pos - tamanho / 2.0, tamanho));
+
+#Colisão do tamanho da base da peça: "largura" e "fundo" a partir do pé, para cima
+func base(pes: Vector2, largura: float, fundo: float):
+	parede(Rect2(pes.x - largura / 2.0, pes.y - fundo, largura, fundo));
+
+#Peça em pé com colisão na base (85% da largura da arte, fundo de 30% da altura)
+func solido(nome: String, pes: Vector2) -> Sprite2D:
+	var s = peca(nome, pes);
+	var tamanho = s.texture.get_size();
+	base(pes, tamanho.x * 0.85, clampf(tamanho.y * 0.3, 8.0, 18.0));
+	return s;
 
 func ponto(pos: Vector2, nome: String, acao: Callable, altura: float):
 	pontos.append({"pos": pos, "nome": nome, "acao": acao, "altura": altura});
@@ -199,6 +219,9 @@ func montar_horta():
 		terra.offset = Vector2(0, -26);
 		terra.z_index = -1;
 		add_child(terra);
+		#A terra do canteiro (120x96, a caixa ocupa a parte de baixo) não deixa
+		#pisar: passa-se pelos corredores entre eles
+		obstaculo(pos, TAMANHO_CANTEIRO);
 		#A planta vem desenhada com o canteiro; fica na ordem de quem anda pelo meio
 		var planta = Sprite2D.new();
 		planta.texture = PLANTAS;
@@ -239,13 +262,14 @@ func montar_gramado():
 	var fogueira = Sprite2D.new();
 	fogueira.texture = load(FOGUEIRA);
 	fogueira.position = POS_FOGUEIRA;
-	fogueira.offset = Vector2(0, -fogueira.texture.get_height() / 2.0 + 4.0);
+	fogueira.offset = Vector2(0, -fogueira.texture.get_height() / 2.0 + 4.0 + RECUO_ORDEM);
+	fogueira.position.y -= RECUO_ORDEM;
 	add_child(fogueira);
-	obstaculo(POS_FOGUEIRA + Vector2(0, -6), Vector2(40, 16));
+	#As pedras em volta do fogo (a arte tem 62x42)
+	base(POS_FOGUEIRA + Vector2(0, 4), 54, 20);
 	montar_chamas(POS_FOGUEIRA + Vector2(0, -10));
 	for d in [["tronco_1", Vector2(196, 548)], ["tronco_2", Vector2(196, 618)], ["tronco_pequeno", Vector2(300, 622)]]:
-		peca(d[0], d[1]);
-		obstaculo(d[1] + Vector2(0, -8), Vector2(40, 12));
+		solido(d[0], d[1]);
 	peca("espantalho", Vector2(304, 546));
 	obstaculo(Vector2(304, 542), Vector2(14, 10));
 	for d in [["capim", Vector2(170, 590)], ["mato", Vector2(330, 590)], ["mato_2", Vector2(236, 512)]]:
@@ -295,18 +319,22 @@ func montar_floresta():
 
 func montar_enfeites():
 	#Em pé (com colisão): carrinho e saco
-	for d in [["carrinho", Vector2(482, 590), Vector2(50, 14)], ["saco", Vector2(1006, 318), Vector2(22, 10)]]:
-		peca(d[0], d[1]);
-		obstaculo(d[1] + Vector2(0, -6), d[2]);
-	#No chão (sem colisão, o player passa por cima)
+	#Em pé (com colisão na base): carrinho, saco, cestos, regador, abóboras,
+	#moitas e plantas
 	for d in [
+		["carrinho", Vector2(482, 590)], ["saco", Vector2(1006, 318)],
+		["cesta_frutas", Vector2(248, 440)], ["regador", Vector2(518, 440)], ["cesta", Vector2(912, 292)],
 		["abobora_1", Vector2(420, 520)], ["abobora_3", Vector2(378, 570)], ["abobora_1", Vector2(797, 520)],
 		["abobora_3", Vector2(980, 510)], ["abobora_2", Vector2(900, 560)], ["abobora_2", Vector2(758, 592)],
 		["moita_2", Vector2(500, 512)], ["moita_1", Vector2(860, 512)], ["moita_4", Vector2(463, 628)], ["moita_1", Vector2(705, 628)],
 		["moita_3", Vector2(128, 290)], ["moita_grande", Vector2(1040, 290)], ["moita_3", Vector2(1040, 600)],
+		["planta_4", Vector2(1060, 480)], ["planta_1", Vector2(100, 520)],
+	]:
+		solido(d[0], d[1]);
+	#Rentes ao chão (sem colisão, o player passa por cima): mato, capim, pedras, cogumelos
+	for d in [
 		["cogumelo", Vector2(118, 450)], ["cogumelo", Vector2(702, 510)], ["cogumelos", Vector2(840, 630)],
-		["cesta_frutas", Vector2(248, 440)], ["regador", Vector2(518, 440)], ["cesta", Vector2(912, 292)],
-		["mato", Vector2(945, 610)], ["mato_2", Vector2(1010, 630)], ["planta_4", Vector2(1060, 480)], ["planta_1", Vector2(100, 520)],
+		["mato", Vector2(945, 610)], ["mato_2", Vector2(1010, 630)],
 		["capim", Vector2(1000, 175)], ["capim", Vector2(205, 170)], ["pedras", Vector2(120, 185)],
 	]:
 		peca(d[0], d[1], Vector2(0.5, 1.0), -1);
