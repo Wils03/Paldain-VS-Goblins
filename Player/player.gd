@@ -82,6 +82,11 @@ var mirando_oleo: bool = false;
 var tempo_mirando_oleo: float = 0.0;
 var mira_oleo: MiraArea;
 var raio_oleo: float = 95.0;
+#MIRA NO CELULAR: os controles de toque preenchem estes vetores enquanto o dedo
+#arrasta a partir do botão. Zero = sem mira (vale o alvo automático)
+#Ataque: só a direção. Área: comprimento de 0 a 1, a fração do alcance
+var toque_mira_ataque: Vector2 = Vector2.ZERO;
+var toque_mira_area: Vector2 = Vector2.ZERO;
 var alcance_flecha: float = 360.0;
 
 var input_vector: Vector2 = Vector2(0, 0);
@@ -206,6 +211,8 @@ func _process(delta: float) -> void:
 	var apertou_habilidade = pode_lutar and Input.is_action_just_pressed("habilidade");
 	if mira_oleo and not mira_por_toque():
 		apertou_habilidade = atualizar_mira_oleo(delta, apertou_habilidade);
+	if mira_por_toque():
+		mostrar_mira_de_area_no_toque(delta);
 	if apertou_habilidade:
 		usar_habilidade();
 	regenerar_pelo_prato(delta);
@@ -285,6 +292,8 @@ func mira_por_toque() -> bool:
 	return get_tree().get_first_node_in_group("touch_controls") != null;
 
 func vetor_de_mira() -> Vector2:
+	if mira_por_toque() and toque_mira_ataque != Vector2.ZERO:
+		return toque_mira_ataque.normalized() * 100.0;
 	if not mira_por_toque():
 		var ate_o_mouse = get_global_mouse_position() - $Sprite2D.global_position;
 		if ate_o_mouse.length() > 4.0:
@@ -312,7 +321,8 @@ func atualizar_mira(delta: float):
 		tiro_guardado = false;
 		attack();
 	if mira == null: return
-	if mirando and tempo_mirando >= TEMPO_PARA_MIRA:
+	var no_toque = mira_por_toque() and toque_mira_ataque != Vector2.ZERO;
+	if (mirando and tempo_mirando >= TEMPO_PARA_MIRA) or no_toque:
 		var alvo = vetor_de_mira();
 		mira.mostrar(global_position + SAIDA_FLECHA, alvo, alcance_flecha, equipamentos.dano_da_queimadura() > 0.0, delta);
 		#Vira para o lado da mira enquanto espera
@@ -356,6 +366,34 @@ func atualizar_mira_oleo(delta: float, apertou: bool) -> bool:
 		mira_oleo.esconder();
 	return soltou;
 
+#CELULAR: a área aparece enquanto o dedo arrasta do botão do especial (arqueiro)
+#ou da habilidade (artificer), se estiver pronto
+func mostrar_mira_de_area_no_toque(delta: float):
+	var arrastando = toque_mira_area != Vector2.ZERO;
+	if arrastando and personagem.get("ataque", "") == "arco" and ritual_cooldown <= 0.0:
+		mira_especial.mostrar(global_position, global_position + mira_da_area(alcance_especial), alcance_especial, raio_chuva, delta);
+	else:
+		mira_especial.esconder();
+	if mira_oleo:
+		if arrastando and habilidade_cooldown <= 0.0:
+			mira_oleo.mostrar(global_position, global_position + mira_da_area(ALCANCE_OLEO), ALCANCE_OLEO, raio_oleo, delta);
+		else:
+			mira_oleo.esconder();
+
+#Chamados pelos controles de toque quando o dedo solta o botão
+func atirar_mirado():
+	if pode_lutar: tiro_guardado = true;
+
+func lancar_especial_mirado():
+	if pode_lutar and ritual_cooldown <= 0.0:
+		call_ritual();
+		ritual_cooldown = ritual_interval;
+	toque_mira_area = Vector2.ZERO;
+
+func usar_habilidade_mirada():
+	if pode_lutar: usar_habilidade();
+	toque_mira_area = Vector2.ZERO;
+
 func attack() -> void:
 	if is_attacking: return
 	if personagem.ataque == "arco":
@@ -366,7 +404,10 @@ func attack() -> void:
 #ARCO: a flecha vai exatamente para onde se mira; só a pose usa as 8 direções
 func atirar():
 	direcao_do_tiro = vetor_de_mira().normalized();
-	if mira_por_toque():
+	if mira_por_toque() and toque_mira_ataque != Vector2.ZERO:
+		#Mirado arrastando o dedo: vai na direção escolhida (e a mira é gasta)
+		toque_mira_ataque = Vector2.ZERO;
+	elif mira_por_toque():
 		#Parado, atira no inimigo mais perto; andando, só nos que estão na frente
 		var abertura = PI if input_vector.is_zero_approx() else ABERTURA_MIRA_TOQUE;
 		var alvo = inimigo_mais_perto(360.0, abertura);
@@ -575,6 +616,8 @@ func chover_flechas():
 
 #Onde cai um golpe de área, em relação ao player
 func mira_da_area(distancia: float) -> Vector2:
+	if mira_por_toque() and toque_mira_area != Vector2.ZERO:
+		return toque_mira_area.limit_length(1.0) * distancia;
 	if not mira_por_toque():
 		return (get_global_mouse_position() - global_position).limit_length(distancia);
 	var alvo = inimigo_mais_perto(distancia, PI);
