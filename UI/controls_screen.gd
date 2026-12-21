@@ -3,15 +3,15 @@ extends CanvasLayer
 #Tela de comandos: aparece sozinha na primeira partida (com o jogo pausado)
 #e pode ser aberta de novo pelo botão "Comandos" do menu de pausa.
 
-#[teclas, o que faz]
+#[controle na tela, o que faz] (versão celular: controles de toque)
 const COMANDOS = [
-	["W A S D  /  Setas", "Andar"],
-	["Clique esquerdo", "Atacar no cursor (arqueiro: segure para mirar e solte)"],
-	["Q", "Especial quando pronto (arqueiro: segure para mirar e solte)"],
-	["E", "Habilidade: anjos, fumaça ou óleo (segure para mirar o óleo)"],
-	["Espaço ou Shift", "Esquivar rolando (nenhum dano acerta)"],
-	["I", "Abrir a mochila de equipamentos"],
-	["ESC", "Pausar o jogo"],
+	["Metade esquerda", "Toque e arraste para andar (joystick)"],
+	["Botão grande", "Atacar (segure para repetir; arqueiro: arraste para mirar)"],
+	["Botão pequeno", "Especial (arqueiro: arraste para mirar a chuva)"],
+	["Botão de cima", "Habilidade: anjos, fumaça ou óleo (arraste para mirar o óleo)"],
+	["Botão da bota", "Esquivar rolando (nenhum dano acerta)"],
+	["Ícone da mochila", "Trocar os equipamentos"],
+	["Pausa  /  Voltar", "Pausar o jogo"],
 ];
 
 const DICAS = [
