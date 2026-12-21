@@ -5,7 +5,8 @@ const MENU_SCENE = "res://UI/main_menu.tscn";
 const COR_TITULO = Color(0.35, 0.2, 0.08);
 const COR_VALOR = Color(0.13, 0.08, 0.04);
 
-#Sementes guardadas: perde as da fase em que morreu (na última vida, fica a metade)
+#Sementes guardadas: perde as da fase em que morreu (na última vida, perde todas
+#e o acampamento recomeça do zero)
 var resultado: Dictionary = {};
 
 @onready var grade: GridContainer = %Resultado
@@ -22,7 +23,7 @@ func _ready():
 		itens_perdidos = player.equipamentos.equipados.size() + player.equipamentos.mochila.size();
 	resultado = Progresso.morrer(GameManager.fase_atual);
 	var vidas = "%d de %d (volta na fase %d)" % [Progresso.vidas, Progresso.VIDAS, Progresso.fase_inicial] \
-		if vidas_antes > 1 else "acabaram (volta na fase 1)";
+		if vidas_antes > 1 else "acabaram (recomeça do zero, na fase 1)";
 	#Uma linha por informação, todas no mesmo estilo
 	linha("Tempo sobrevivido:", GameManager.time_elapsed_string);
 	linha("Monstros derrotados:", str(GameManager.monsters_defeated_counter));

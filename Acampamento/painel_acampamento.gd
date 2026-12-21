@@ -327,7 +327,7 @@ func desenhar_saida():
 	texto_livre(Cenarios.DESCRICOES[Progresso.cenario], 16);
 	texto_livre("Começa na fase %d. Vidas: %d de %d." % [Progresso.fase_inicial, Progresso.vidas, Progresso.VIDAS], 18);
 	texto_livre("%s. Voltar vencendo traz o ouro (pagando %d de taxa de retorno) e os equipamentos; morrendo, perde tudo." % [texto_da_bolsa(), Progresso.TAXA_RETORNO], 16);
-	texto_livre("A cada 5 fases aparece um chefe sorteado. Morrendo, você perde o que achou na fase, volta aqui e recua uma fase; sem vidas, recomeça da fase 1 com metade das sementes.", 16);
+	texto_livre("A cada 5 fases aparece um chefe sorteado. Morrendo, você perde o que achou na fase, volta aqui e recua uma fase; sem vidas, recomeça do zero: fase 1 e o acampamento vazio.", 16);
 	conteudo.add_child(linha([botao("Partir", partir), botao("Ficar", fechar)]));
 
 func escolher_cenario(cenario: String):
