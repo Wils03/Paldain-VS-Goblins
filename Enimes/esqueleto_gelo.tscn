@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://Misc/shield_potion.tscn" id="9_escudo"]
 [ext_resource type="PackedScene" path="res://Misc/golden_bife.tscn" id="10_dourado"]
 [ext_resource type="PackedScene" path="res://Misc/semente.tscn" id="11_semente"]
+[ext_resource type="Script" path="res://Enimes/comportamentos/dash.gd" id="12_dash"]
 
 [sub_resource type="AtlasTexture" id="Atlas_Idle_0"]
 atlas = ExtResource("3_folha")
@@ -187,3 +188,6 @@ drop_chances = Array[float]([0.4, 0.15, 0.13])
 
 [node name="DamageDigitMarker" type="Marker2D" parent="."]
 position = Vector2(0, -46)
+
+[node name="Dash" type="Node" parent="."]
+script = ExtResource("12_dash")

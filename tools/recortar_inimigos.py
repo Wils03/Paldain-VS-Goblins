@@ -374,22 +374,33 @@ def yeti():
     # que fica por baixo e fecha a fresta quando o tronco inclina
     quadril, giro = 178, (112, 168)
 
-    def pose(tronco, cotovelo, pedras=()):
+    def pose(tronco, cotovelo, pedras=(), avanco=0, passo=0):
+        """avanco: o corpo vai para a frente; passo: a perna da frente avança
+        (e a de trás estica) para a pancada cair longe dos pés."""
         _, cima = separar(corpo, (-M, -M, corpo.width, quadril))
         # (sem o punho de trás, que desce até a cintura e vai junto com o tronco)
-        _, pernas = separar(corpo, [(84, 150, corpo.width, corpo.height), (-M, 176, corpo.width, corpo.height)])
+        # (dando o passo, o traseiro sobe com o tronco: a faixa começa mais à frente)
+        x0 = 104 if passo else 84
+        _, pernas = separar(corpo, [(x0, 150, corpo.width, corpo.height), (-M, 176, corpo.width, corpo.height)])
+        pernas, frente = separar(pernas, (128, 170, 196, 232))
+        pernas, tras = separar(pernas, (60, 172, 128, 232))
         b = mexer(braco, COTOVELO_YETI, cotovelo)
         cima = compor(cima, b)
-        f = compor(pernas, mexer(cima, giro, tronco))
-        return (compor(f, gelo(f.size, pedras)) if pedras else f, x_lado)
+        f = compor(mexer(tras, (98, 172), -passo * 0.6, (avanco // 3, 0)),
+                   mexer(pernas, (0, 0), 0, (avanco // 2, 0)),
+                   mexer(frente, (155, 170), passo, (avanco, 0)),
+                   mexer(cima, giro, tronco, (avanco, 0)))
+        if pedras:
+            f = compor(f, gelo(f.size, [(x + avanco, y, r) for x, y, r in pedras]))
+        return (f, x_lado)
 
     ataque = [pose(0, 0),
               pose(8, 25),
               pose(12, 45),
-              pose(-10, 15),
-              pose(-28, 0, [(204, 212, 12), (178, 214, 9), (226, 220, 9), (192, 198, 8)]),
-              pose(-28, 0, [(212, 190, 10), (172, 186, 8), (236, 204, 8), (196, 176, 7), (246, 220, 6)]),
-              pose(-10, 0, [(226, 182, 6), (180, 170, 5), (250, 214, 5)])]
+              pose(-10, 15, avanco=8, passo=8),
+              pose(-28, 0, [(204, 212, 12), (178, 214, 9), (226, 220, 9), (192, 198, 8)], avanco=24, passo=18),
+              pose(-28, 0, [(212, 190, 10), (172, 186, 8), (236, 204, 8), (196, 176, 7), (246, 220, 6)], avanco=24, passo=18),
+              pose(-10, 0, [(226, 182, 6), (180, 170, 5), (250, 214, 5)], avanco=10, passo=8)]
     montar('yeti', [('Idle', parado), ('Run', run), ('Attack', ataque)],
            escala=0.50, cores=18, sombra=(76, 16), faixa_topo=(0.35, 0.75))
 
