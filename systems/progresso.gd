@@ -10,6 +10,8 @@ extends Node
 #   expedição inteira seguinte (um prato por expedição).
 # - Voltar depois de vencer o chefe leva todas as sementes achadas; morrer ou
 #   abandonar a partida leva só a metade.
+# - GAME OVER (acabaram as vidas): recomeça do zero, da fase 1 e com o
+#   acampamento vazio (sem sementes, horta, colheita nem pratos). Os recordes ficam.
 # - BOLSA: voltar vencendo também leva o ouro (menos a taxa de retorno) e os
 #   equipamentos, que vão com o herói na próxima expedição. Morrer ou abandonar
 #   perde todo o ouro e todos os equipamentos.
@@ -322,17 +324,32 @@ func morrer(fase: int) -> Dictionary:
 	if vidas > 0:
 		fase_inicial = maxi(1, fase - 1);
 		return concluir_expedicao(true);
+	#Game over: as sementes achadas se perdem e o acampamento recomeça do zero
 	vidas = VIDAS;
 	fase_inicial = 1;
-	return concluir_expedicao(false);
+	var resultado = concluir_expedicao(false, true);
+	esvaziar_acampamento();
+	return resultado;
 
-#Fim da expedição. inteira = leva todas as sementes; senão leva a metade.
-#Devolve {semente: [guardadas, achadas]}
-func concluir_expedicao(inteira: bool) -> Dictionary:
+#Acampamento vazio depois do game over: sem sementes, horta, colheita nem
+#pratos (diferente do jogo novo, que dá umas sementes para começar)
+func esvaziar_acampamento():
+	sementes = {};
+	colheita = {};
+	pratos = {};
+	horta = [];
+	for i in CANTEIROS:
+		horta.append({"semente": "", "plantado_em": 0});
+	prato_escolhido = "";
+	salvar();
+
+#Fim da expedição. inteira = leva todas as sementes; senão leva a metade
+#(ou nenhuma, com perde_todas). Devolve {semente: [guardadas, achadas]}
+func concluir_expedicao(inteira: bool, perde_todas := false) -> Dictionary:
 	var resultado = {};
 	for id in sementes_da_expedicao:
 		var achadas: int = sementes_da_expedicao[id];
-		var guardadas: int = achadas if inteira else achadas / 2;
+		var guardadas: int = 0 if perde_todas else (achadas if inteira else achadas / 2);
 		sementes[id] = quantidade(sementes, id) + guardadas;
 		resultado[id] = [guardadas, achadas];
 	sementes_da_expedicao = {};

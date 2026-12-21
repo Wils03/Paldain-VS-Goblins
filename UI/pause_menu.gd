@@ -54,7 +54,7 @@ func show_controls():
 func go_to_menu():
 	Sfx.play("ui_confirm");
 	get_tree().paused = false;
-	#Abandonar a expedição conta como derrota: fica só a metade das sementes
+	#Abandonar a expedição conta como derrota (na última vida, game over)
 	if Progresso.em_expedicao:
 		Progresso.morrer(GameManager.fase_atual);
 	GameManager.reset();
