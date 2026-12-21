@@ -230,7 +230,7 @@ func _physics_process(delta: float) -> void:
 	var target_velocity = input_vector * speed * 100.0;
 	if is_attacking:
 		target_velocity *= personagem.lentidao_atacando;
-	target_velocity *= fator_cerco();
+	target_velocity *= fator_cerco() * Congelamento.fator(self);
 	velocity = lerp( velocity , target_velocity , aceleracao )
 	move_and_slide()
 
@@ -324,7 +324,7 @@ func atualizar_mira(delta: float):
 	var no_toque = mira_por_toque() and toque_mira_ataque != Vector2.ZERO;
 	if (mirando and tempo_mirando >= TEMPO_PARA_MIRA) or no_toque:
 		var alvo = vetor_de_mira();
-		mira.mostrar(global_position + SAIDA_FLECHA, alvo, alcance_flecha, equipamentos.dano_da_queimadura() > 0.0, delta);
+		mira.mostrar(global_position + SAIDA_FLECHA, alvo, alcance_flecha, equipamentos.cor_da_arma(), delta);
 		#Vira para o lado da mira enquanto espera
 		if not is_attacking and not esquiva.ativa() and absf(alvo.x) > 4.0:
 			$Sprite2D.flip_h = alvo.x < 0;
@@ -430,7 +430,7 @@ func disparar_flecha():
 	var flecha = flecha_scene.instantiate();
 	flecha.direcao = direcao_do_tiro;
 	flecha.dano = attack_player;
-	flecha.queimadura = equipamentos.dano_da_queimadura();
+	flecha.arma = equipamentos;
 	flecha.position = position + SAIDA_FLECHA;
 	get_parent().add_child(flecha);
 	Sfx.play("bow_shot");
@@ -489,7 +489,7 @@ func deal_damage_to_enemies():
 			#Colado no player a direção não quer dizer nada: acerta sempre
 			if dot_product > 0.3 or offset.length() < 12.0:
 				enemy.damage(sortear_dano_da_espada());
-				Queimadura.aplicar(enemy, equipamentos.dano_da_queimadura());
+				equipamentos.efeitos_da_arma(enemy);
 				hit_enemy = true;
 		elif body.is_in_group("estruturas"):
 			#Casas dos goblins (o corpo de colisão é filho da casa)
@@ -511,12 +511,15 @@ func update_hitbox_detection(delta):
 	var bodies = hitbox_area.get_overlapping_bodies();
 	var total = 0.0;
 	var fogo = 0.0;
+	var gelo = 0.0;
 	for body in bodies:
 		if body.is_in_group("enemies"):
 			total += body.attack_enemy * body.fator_dano;
-			#Atordoado ou preparando um golpe (ataque zerado) não queima
-			if body.attack_enemy > 0:
+			#Atordoado ou preparando um golpe (ataque zerado) não queima nem congela;
+			#cada inimigo sorteia a chance de o seu golpe pôr fogo ou gelo
+			if body.attack_enemy > 0 and randf() < body.chance_do_efeito:
 				fogo = maxf(fogo, body.fogo_no_golpe * body.fator_dano);
+				gelo = maxf(gelo, body.gelo_no_golpe);
 	if total <= 0.0 or esquiva.ativa(): return
 	#O dano cresce em fração a cada fase: o que não completa 1 fica para o próximo golpe
 	sobra_dano += total;
@@ -524,11 +527,27 @@ func update_hitbox_detection(delta):
 	sobra_dano = maxf(sobra_dano - inteiro, 0.0);
 	damage(inteiro);
 	incendiar(fogo);
+	congelar(gelo);
 
-#Golpe dos goblins: queima por 3 segundos. Rolar apaga o fogo
-func incendiar(dano_por_segundo: float):
+#Chance de os golpes e projéteis de fogo dos goblins (bola de fogo, círculo,
+#dinamite) porem fogo no player, e de a bola de neve do yeti congelar
+const CHANCE_FOGO = 0.5;
+const CHANCE_GELO = 0.5;
+#Segundos de congelamento da bola de neve
+const GELO_DA_BOLA_DE_NEVE = 2.5;
+
+#Golpe dos goblins: queima por 3 segundos. Rolar apaga o fogo.
+#chance < 1: sorteia se o golpe pega fogo
+func incendiar(dano_por_segundo: float, chance: float = 1.0):
 	if health <= 0 or esquiva.ativa(): return
+	if randf() >= chance: return
 	Queimadura.aplicar(self, dano_por_segundo);
+
+#Golpe do yeti e do esqueleto de gelo: anda mais devagar por alguns segundos
+func congelar(segundos: float, chance: float = 1.0):
+	if health <= 0 or esquiva.ativa(): return
+	if randf() >= chance: return
+	Congelamento.aplicar(self, segundos);
 
 func damage(amout: int):
 	if health <= 0: return

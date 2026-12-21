@@ -43,7 +43,7 @@ func _physics_process(delta):
 		if ate_ferir <= 0.0 and player and is_instance_valid(player) and global_position.distance_to(GameManager.player_position) < raio:
 			ate_ferir = INTERVALO_DANO;
 			player.damage(dano);
-			player.incendiar(fogo);
+			player.incendiar(fogo, Player.CHANCE_FOGO);
 	queue_redraw();
 
 func _draw():

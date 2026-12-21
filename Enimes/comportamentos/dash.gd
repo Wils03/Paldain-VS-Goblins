@@ -136,6 +136,7 @@ func acertar_player() -> bool:
 	if not player.hitbox_area.overlaps_body(enemy): return false
 	acertou = true;
 	player.damage(roundi(enemy.attack_enemy * fator_dano_dash * enemy.fator_dano));
+	player.congelar(enemy.gelo_no_golpe, enemy.chance_do_efeito);
 	return true
 
 func deixar_rastro():

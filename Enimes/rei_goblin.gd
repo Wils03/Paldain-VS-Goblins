@@ -169,7 +169,7 @@ func ferir_player(dano: int):
 	var player = GameManager.player;
 	if player and is_instance_valid(player):
 		player.damage(roundi(dano * fator_dano));
-		player.incendiar(fogo_no_golpe * fator_dano);
+		player.incendiar(fogo_no_golpe * fator_dano, chance_do_efeito);
 #endregion
 
 #region CHUVA DE DINAMITES

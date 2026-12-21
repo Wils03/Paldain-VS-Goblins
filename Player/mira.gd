@@ -9,7 +9,6 @@ const TRACO = 10.0;
 const VAO = 7.0;
 const RAIO_ALVO = 9.0;
 const COR = Color(1.0, 0.97, 0.85);
-const COR_FOGO = Color(1.0, 0.6, 0.25);
 const COR_CONTORNO = Color(0.1, 0.06, 0.03, 0.55);
 #Tempo para a mira aparecer inteira
 const TEMPO_SURGIR = 0.12;
@@ -19,7 +18,8 @@ var direcao: Vector2 = Vector2.RIGHT;
 var distancia: float = 100.0;
 #Até onde a flecha chega
 var alcance: float = 360.0;
-var fogo: bool = false;
+#Cor da arma (fogo, gelo, trovão); branco = arco comum
+var cor_arma: Color = Color.WHITE;
 var surgir: float = 0.0;
 
 func _ready():
@@ -28,12 +28,12 @@ func _ready():
 	z_index = 20;
 	visible = false;
 
-func mostrar(de: Vector2, para: Vector2, distancia_max: float, com_fogo: bool, delta: float):
+func mostrar(de: Vector2, para: Vector2, distancia_max: float, cor_da_arma: Color, delta: float):
 	global_position = de;
 	direcao = para.normalized();
 	alcance = distancia_max;
 	distancia = clampf(para.length(), 30.0, alcance);
-	fogo = com_fogo;
+	cor_arma = cor_da_arma;
 	surgir = minf(surgir + delta / TEMPO_SURGIR, 1.0);
 	visible = true;
 	queue_redraw();
@@ -43,7 +43,7 @@ func esconder():
 	surgir = 0.0;
 
 func _draw():
-	var cor = COR_FOGO if fogo else COR;
+	var cor = COR if cor_arma == Color.WHITE else cor_arma;
 	#Linha tracejada: mais forte perto do arco, some no fim do alcance
 	var d = 14.0;
 	while d < alcance:
