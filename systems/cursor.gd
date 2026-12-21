@@ -1,6 +1,6 @@
 extends Node
 
-#CURSOR DO MOUSE (autoload "Cursor", só na versão PC): no lugar da seta do
+#CURSOR DO MOUSE (autoload "Cursor"; no celular só aparece com mouse): no lugar da seta do
 #sistema, que some no meio da luta, usa os ponteiros do Tiny Swords:
 # - seta nos menus, no acampamento, na pausa, na loja e no game over
 # - quadro de mira durante a luta, com um ponto no meio
