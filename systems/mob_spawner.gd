@@ -41,7 +41,7 @@ func _process(delta):
 	cooldown -= delta
 	if cooldown > 0 : return
 
-	#Frrequencia ( quantos monstros por minuto;
+	#Frequência (quantos monstros por minuto)
 	var interval = 60.0 / mobs_per_minute
 	cooldown = interval
 
