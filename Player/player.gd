@@ -77,6 +77,11 @@ var mirando_especial: bool = false;
 var tempo_mirando_especial: float = 0.0;
 var mira_especial: MiraArea;
 var raio_chuva: float = 120.0;
+#MIRA DO ÓLEO (PC): segurando o E aparece onde o frasco cai; ao soltar, joga
+var mirando_oleo: bool = false;
+var tempo_mirando_oleo: float = 0.0;
+var mira_oleo: MiraArea;
+var raio_oleo: float = 95.0;
 var alcance_flecha: float = 360.0;
 
 var input_vector: Vector2 = Vector2(0, 0);
@@ -156,6 +161,14 @@ func _ready():
 		var chuva = chuva_scene.instantiate();
 		raio_chuva = chuva.raio;
 		chuva.free();
+	if personagem.get("ataque", "") == "adaga":
+		mira_oleo = MiraArea.new();
+		mira_oleo.cor = MiraArea.COR_OLEO;
+		mira_oleo.arremesso = true;
+		add_child(mira_oleo);
+		var oleo = load("res://Misc/oleo.tscn").instantiate();
+		raio_oleo = oleo.raio;
+		oleo.free();
 
 #Fica no mapa, e não dentro do player, para voar solto
 func chamar_companheiro():
@@ -190,7 +203,10 @@ func _process(delta: float) -> void:
 	update_ritual(delta, input_spell);
 	#HABILIDADE
 	habilidade_cooldown = maxf(habilidade_cooldown - delta, 0.0);
-	if pode_lutar and Input.is_action_just_pressed("habilidade"):
+	var apertou_habilidade = pode_lutar and Input.is_action_just_pressed("habilidade");
+	if mira_oleo and not mira_por_toque():
+		apertou_habilidade = atualizar_mira_oleo(delta, apertou_habilidade);
+	if apertou_habilidade:
 		usar_habilidade();
 	regenerar_pelo_prato(delta);
 	
@@ -321,6 +337,23 @@ func atualizar_mira_especial(delta: float, apertou: bool) -> bool:
 			mira_especial.mostrar(global_position, global_position + mira_da_area(alcance_especial), alcance_especial, raio_chuva, delta);
 		else:
 			mira_especial.esconder();
+	return soltou;
+
+#Devolve true no quadro em que o E é solto (aí o frasco é jogado)
+func atualizar_mira_oleo(delta: float, apertou: bool) -> bool:
+	if apertou and habilidade_cooldown <= 0.0:
+		mirando_oleo = true;
+		tempo_mirando_oleo = 0.0;
+	var soltou = false;
+	if mirando_oleo:
+		tempo_mirando_oleo += delta;
+		if not Input.is_action_pressed("habilidade") or not pode_lutar:
+			mirando_oleo = false;
+			soltou = pode_lutar;
+	if mirando_oleo and tempo_mirando_oleo >= TEMPO_PARA_MIRA:
+		mira_oleo.mostrar(global_position, global_position + mira_da_area(ALCANCE_OLEO), ALCANCE_OLEO, raio_oleo, delta);
+	else:
+		mira_oleo.esconder();
 	return soltou;
 
 func attack() -> void:
