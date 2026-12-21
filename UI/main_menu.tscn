@@ -2,29 +2,64 @@
 
 [ext_resource type="Theme" uid="uid://dp35c5qcxg4o" path="res://UI/ui_theme.tres" id="1_4cwpn"]
 [ext_resource type="Script" uid="uid://cbc7bobphe18f" path="res://UI/main_menu.gd" id="2_f40uw"]
-[ext_resource type="Texture2D" uid="uid://btre5g34g0d77" path="res://Addons/Tiny Swords/UI/Ribbons/Ribbon_Red_3Slides.png" id="3_8ctay"]
+[ext_resource type="Texture2D" path="res://UI/madeira/botao.png" id="3_botao"]
+[ext_resource type="Texture2D" path="res://UI/madeira/botao_foco.png" id="6_foco"]
+[ext_resource type="Texture2D" path="res://UI/madeira/botao_apertado.png" id="7_apertado"]
 [ext_resource type="PackedScene" path="res://UI/volume_settings.tscn" id="4_ev3b6"]
+[ext_resource type="Script" path="res://UI/fundo_menu.gd" id="5_fundo"]
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_k0a0m"]
-content_margin_left = 72.0
-content_margin_top = 6.0
-content_margin_right = 72.0
-content_margin_bottom = 14.0
-texture = ExtResource("3_8ctay")
-texture_margin_left = 64.0
-texture_margin_right = 64.0
-axis_stretch_horizontal = 2
+[sub_resource type="StyleBoxTexture" id="Madeira_normal"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+texture = ExtResource("3_botao")
+texture_margin_left = 22.0
+texture_margin_top = 22.0
+texture_margin_right = 22.0
+texture_margin_bottom = 22.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
 
-[sub_resource type="LabelSettings" id="LabelSettings_2mudq"]
-font_size = 44
-font_color = Color(1, 0.95, 0.8, 1)
-outline_size = 10
-outline_color = Color(0.25, 0.05, 0.05, 1)
+[sub_resource type="StyleBoxTexture" id="Madeira_foco"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+texture = ExtResource("6_foco")
+texture_margin_left = 22.0
+texture_margin_top = 22.0
+texture_margin_right = 22.0
+texture_margin_bottom = 22.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
 
-[sub_resource type="LabelSettings" id="LabelSettings_cafmx"]
-font_size = 22
-outline_size = 6
-outline_color = Color(0.05, 0.2, 0.2, 1)
+[sub_resource type="StyleBoxTexture" id="Madeira_apertado"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+texture = ExtResource("7_apertado")
+texture_margin_left = 22.0
+texture_margin_top = 22.0
+texture_margin_right = 22.0
+texture_margin_bottom = 22.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxEmpty" id="Madeira_sem_foco"]
+
+[sub_resource type="Theme" id="Theme_madeira"]
+Button/colors/font_color = Color(1, 0.94, 0.82, 1)
+Button/colors/font_focus_color = Color(1, 1, 0.86, 1)
+Button/colors/font_hover_color = Color(1, 1, 0.86, 1)
+Button/colors/font_pressed_color = Color(0.9, 0.84, 0.72, 1)
+Button/colors/font_outline_color = Color(0.16, 0.09, 0.04, 1)
+Button/constants/outline_size = 6
+Button/styles/normal = SubResource("Madeira_normal")
+Button/styles/hover = SubResource("Madeira_foco")
+Button/styles/focus = SubResource("Madeira_sem_foco")
+Button/styles/pressed = SubResource("Madeira_apertado")
 
 [sub_resource type="LabelSettings" id="LabelSettings_tcix6"]
 font_size = 34
@@ -44,89 +79,73 @@ anchor_bottom = 1.0
 theme = ExtResource("1_4cwpn")
 script = ExtResource("2_f40uw")
 
-[node name="Water" type="ColorRect" parent="." unique_id=645354739]
-layout_mode = 0
+[node name="Fundo" type="Control" parent="." unique_id=645354739]
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.278, 0.671, 0.663, 1)
+mouse_filter = 2
+script = ExtResource("5_fundo")
 
-[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1775404219]
-layout_mode = 0
+[node name="Conteudo" type="VBoxContainer" parent="." unique_id=1775404219]
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_bottom = -52.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = SubResource("Theme_madeira")
+alignment = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=224151117]
+[node name="Buttons" type="HBoxContainer" parent="Conteudo" unique_id=1971785184]
+unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 4
 theme_override_constants/separation = 18
 alignment = 1
 
-[node name="TitleRibbon" type="PanelContainer" parent="CenterContainer/VBoxContainer" unique_id=1938327325]
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxTexture_k0a0m")
-
-[node name="Title" type="Label" parent="CenterContainer/VBoxContainer/TitleRibbon" unique_id=195234035]
-layout_mode = 2
-text = "EXPEDIÇÃO ÀS TERRAS SELVAGENS"
-label_settings = SubResource("LabelSettings_2mudq")
-horizontal_alignment = 1
-
-[node name="Subtitle" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1168083722]
-layout_mode = 2
-text = "Sobreviva às hordas de criaturas!"
-label_settings = SubResource("LabelSettings_cafmx")
-horizontal_alignment = 1
-
-[node name="Spacer" type="Control" parent="CenterContainer/VBoxContainer" unique_id=1453850737]
-custom_minimum_size = Vector2(0, 12)
-layout_mode = 2
-
-[node name="Buttons" type="VBoxContainer" parent="CenterContainer/VBoxContainer" unique_id=1971785184]
+[node name="PlayButton" type="Button" parent="Conteudo/Buttons" unique_id=1997813472]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 12
-alignment = 1
-
-[node name="PlayButton" type="Button" parent="CenterContainer/VBoxContainer/Buttons" unique_id=1997813472]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 64)
+custom_minimum_size = Vector2(200, 56)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Jogar"
 
-[node name="OptionsButton" type="Button" parent="CenterContainer/VBoxContainer/Buttons" unique_id=1029028529]
+[node name="OptionsButton" type="Button" parent="Conteudo/Buttons" unique_id=1029028529]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 64)
+custom_minimum_size = Vector2(200, 56)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Volume"
 
-[node name="QuitButton" type="Button" parent="CenterContainer/VBoxContainer/Buttons" unique_id=2113102746]
+[node name="QuitButton" type="Button" parent="Conteudo/Buttons" unique_id=2113102746]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 64)
+custom_minimum_size = Vector2(200, 56)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_type_variation = &"RedButton"
 text = "Sair"
 
-[node name="OptionsPanel" type="PanelContainer" parent="CenterContainer/VBoxContainer" unique_id=1699468801]
+[node name="OptionsPanel" type="PanelContainer" parent="Conteudo" unique_id=1699468801]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/VBoxContainer/OptionsPanel" unique_id=1031054790]
+[node name="VBoxContainer" type="VBoxContainer" parent="Conteudo/OptionsPanel" unique_id=1031054790]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Title" type="Label" parent="CenterContainer/VBoxContainer/OptionsPanel/VBoxContainer" unique_id=1703940342]
+[node name="Title" type="Label" parent="Conteudo/OptionsPanel/VBoxContainer" unique_id=1703940342]
 layout_mode = 2
 text = "VOLUME"
 label_settings = SubResource("LabelSettings_tcix6")
 horizontal_alignment = 1
 
-[node name="VolumeSettings" parent="CenterContainer/VBoxContainer/OptionsPanel/VBoxContainer" unique_id=1979218554 instance=ExtResource("4_ev3b6")]
+[node name="VolumeSettings" parent="Conteudo/OptionsPanel/VBoxContainer" unique_id=1979218554 instance=ExtResource("4_ev3b6")]
 layout_mode = 2
 
-[node name="BackButton" type="Button" parent="CenterContainer/VBoxContainer/OptionsPanel/VBoxContainer" unique_id=1498375025]
+[node name="BackButton" type="Button" parent="Conteudo/OptionsPanel/VBoxContainer" unique_id=1498375025]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 64)
 layout_mode = 2
