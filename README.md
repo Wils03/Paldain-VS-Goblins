@@ -94,6 +94,10 @@ Todas as músicas foram **geradas por inteligência artificial com o [Suno](http
 | Loop principal (2 variações) | `Audio/music/gameplay_loop_1.mp3`, `gameplay_loop_2.mp3` | Durante a partida |
 | Onda intensa | `Audio/music/wave_intense.mp3` | Quando a horda fica grande |
 | Game Over | `Audio/music/game_over.mp3` | Tela de derrota |
+| Acampamento | `Audio/music/camping.mp3` | No acampamento, entre as expedições |
+| Neve | `Audio/music/snow ambient.mp3` | No lugar do loop principal, no cenário de neve |
+| Invasor | `Audio/music/invasor.mp3` | Enquanto o invasor está vivo |
+| Luta de chefe (2 versões) | `Audio/music/boss fight.mp3`, `boss fight 2.mp3` | Enquanto um chefe está vivo (sorteada a cada luta) |
 
 > Os direitos de uso das músicas seguem os [termos do Suno](https://suno.com/terms) e o plano da conta usada na geração (o uso comercial depende do plano).
 
