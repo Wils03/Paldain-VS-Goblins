@@ -57,7 +57,7 @@ No Godot: **Projeto > Exportar > Windows Desktop > Exportar Projeto**. O execut�
 | Mover | WASD ou setas | Direcional / analógico esquerdo |
 | Atacar na direção do cursor (o arqueiro segura o clique para mirar e solta para atirar) | Clique esquerdo | — |
 | Especial (ritual sagrado / chuva de flechas / robozinhos; o arqueiro segura o Q para mirar a chuva e solta para lançar) | Q | — |
-| Habilidade (anjos / fumaça / óleo) | E | — |
+| Habilidade (anjos / fumaça / óleo; o artificer segura o E para mirar o óleo e solta para jogar) | E | — |
 | Esquivar (rolar) | Espaço ou Shift | — |
 | Mochila de equipamentos | I | — |
 | Pausar / continuar | ESC | — |
