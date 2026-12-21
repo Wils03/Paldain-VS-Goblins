@@ -120,6 +120,27 @@ def separar(im, caixa):
     return resto, peca
 
 
+def separar_poligono(im, pontos):
+    """Como separar, mas pela área de um polígono (para peças inclinadas, como um braço)."""
+    m = Image.new('L', im.size, 0)
+    ImageDraw.Draw(m).polygon([(x + M, y + M) for x, y in pontos], fill=255)
+    peca = Image.new('RGBA', im.size, (0, 0, 0, 0)); peca.paste(im, (0, 0), m)
+    resto = im.copy(); resto.paste((0, 0, 0, 0), (0, 0) + im.size, m)
+    return resto, peca
+
+
+def tapar(corpo, pontos, desloc):
+    """Fecha o buraco deixado por uma peça tirada: os pixels vazios dentro do
+    polígono recebem o pelo do próprio corpo, copiado de 'desloc' pixels ao lado."""
+    m = Image.new('L', corpo.size, 0)
+    ImageDraw.Draw(m).polygon([(x + M, y + M) for x, y in pontos], fill=255)
+    a = np.asarray(corpo).copy()
+    fonte = np.roll(a, (desloc[1], desloc[0]), axis=(0, 1))
+    buraco = (a[:, :, 3] == 0) & (np.asarray(m) > 0) & (fonte[:, :, 3] > 0)
+    a[buraco] = fonte[buraco]
+    return Image.fromarray(a, 'RGBA')
+
+
 def mexer(peca, pivo, angulo=0.0, desloc=(0, 0)):
     """Gira a peça em volta do pivô (positivo = anti-horário: o pé vai para a frente)
     e depois a desloca."""
@@ -144,7 +165,10 @@ def caminhar(im, perna_tras, perna_frente, abertura, erguer, braco=None, quadros
     corpo, pt = separar(im, perna_tras[0])
     corpo, pf = separar(corpo, perna_frente[0])
     if braco:
-        corpo, pb = separar(corpo, braco[0])
+        if isinstance(braco[0], Image.Image):
+            pb = braco[0]                      # já recortado (e o corpo já tapado)
+        else:
+            corpo, pb = separar(corpo, braco[0])
     out = []
     for k in range(quadros):
         fase = 2 * np.pi * k / quadros
@@ -153,9 +177,13 @@ def caminhar(im, perna_tras, perna_frente, abertura, erguer, braco=None, quadros
         sobe_f = erguer * max(0.0, -np.sin(fase))   # a da frente volta para a frente
         sobe_t = erguer * max(0.0, np.sin(fase))    # a de trás vai para a frente
         camadas = [mexer(pt, perna_tras[1], rt, (0, -round(sobe_t)))]
-        if braco:
-            camadas.append(mexer(pb, braco[1], braco[2] * np.cos(fase)))
+        # o braço vai para a frente quando a perna da frente vai para trás
+        b = mexer(pb, braco[1], braco[2] * np.cos(fase)) if braco else None
+        if b is not None and not braco[3]:
+            camadas.append(b)
         camadas += [mexer(pf, perna_frente[1], rf, (0, -round(sobe_f))), corpo]
+        if b is not None and braco[3]:
+            camadas.append(b)
         out.append(compor(*camadas))
     return out
 
@@ -164,6 +192,18 @@ def respirar(im, quadril, desce=(0, 2, 3, 2)):
     """Parado: o tronco desce e sobe um pouco sobre as pernas."""
     corpo, pernas = separar(im, (-M, quadril, im.width, im.height))
     return [compor(pernas, mexer(corpo, (0, 0), 0, (0, d))) for d in desce]
+
+
+def gelo(tamanho, pedras, cores=((205, 238, 252), (125, 185, 228), (72, 124, 176))):
+    """Pedaços de gelo e neve voando: pedras = [(x, y, raio)] no quadro sem margem."""
+    im = Image.new('RGBA', tamanho, (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for i, (x, y, r) in enumerate(pedras):
+        x += M; y += M
+        pts = [(x - r, y), (x - r // 3, y - r), (x + r, y - r // 2), (x + r // 2, y + r // 2), (x - r // 2, y + r // 2)]
+        d.polygon(pts, fill=cores[i % 3])
+        d.polygon([(x - r // 3, y - r // 2), (x + r // 3, y - r // 2), (x, y)], fill=cores[0])
+    return im
 
 
 def inclinar(im, quadril, pivo, angulo, desloc):
@@ -284,16 +324,33 @@ def esqueleto():
         perna_tras=((70, 121, 104, 160), (88, 121)),   # sem a ponta do cabo da lança
         perna_frente=((104, 121, 148, 160), (116, 121)),
         abertura=34, erguer=7)]
-    # preparo (tronco recua), estocada (avança com os riscos), volta
+    # preparo (tronco recua), estocada (a perna da frente avança, a de trás
+    # estica e o tronco vai junto com a lança), segura e volta
     pivo = (95, 118)
+
+    def estocada(base, tronco, desloc, frente=0, tras=0):
+        corpo, pf = separar(base, (100, 128, 145, 162))
+        corpo, pt = separar(corpo, (40, 128, 100, 162))
+        f = compor(mexer(pt, (85, 128), -tras), mexer(pf, (112, 128), frente), corpo)
+        return (inclinar(f, 118, pivo, tronco, desloc), x_golpe)
+
     ataque = [(lado, x_lado),
-              (inclinar(golpe_limpo, 118, pivo, 7, (-6, 0)), x_golpe),
-              (inclinar(golpe_limpo, 118, pivo, 11, (-11, 0)), x_golpe),
-              (inclinar(golpe, 118, pivo, -6, (8, 0)), x_golpe),
-              (inclinar(golpe, 118, pivo, -8, (12, 0)), x_golpe),
-              (golpe_limpo, x_golpe)]
+              estocada(golpe_limpo, 8, (-7, 0)),
+              estocada(golpe_limpo, 13, (-13, 0), frente=-4),
+              estocada(golpe, -6, (12, 0), frente=10, tras=8),
+              estocada(golpe, -9, (18, 0), frente=14, tras=10),
+              estocada(golpe_limpo, -7, (15, 0), frente=14, tras=10),
+              estocada(golpe_limpo, -2, (5, 0), frente=4, tras=3)]
     montar('esqueleto_gelo', [('Idle', parado), ('Run', run), ('Attack', ataque)],
            escala=0.40, cores=18, sombra=(40, 10), faixa_topo=(0.0, 0.3))
+
+
+# braço da frente do yeti (do ombro ao punho), o pelo da barriga que ele cobre
+# e o cotovelo onde ele gira
+BRACO_YETI = [(138, 116), (160, 110), (196, 131), (210, 150), (216, 178), (210, 192),
+              (178, 192), (176, 168), (172, 164), (150, 161), (130, 142)]
+BARRIGA_YETI = [(132, 112), (158, 110), (168, 135), (175, 166), (150, 162), (128, 144)]
+COTOVELO_YETI = (145, 125)
 
 
 def yeti():
@@ -302,15 +359,37 @@ def yeti():
                  [(10, 245), (264, 502), (514, 765), (785, 1007)])
     lado = q['32']                       # de lado, virado para a direita
     x_lado = ancora(lado, (0.35, 0.75))[0]
+    corpo, braco = separar_poligono(lado, BRACO_YETI)
+    corpo = tapar(corpo, BARRIGA_YETI, (40, 0))
     parado = [(f, x_lado) for f in respirar(lado, 150)]
     run = [(f, x_lado) for f in caminhar(
-        lado,
+        corpo,
         perna_tras=((60, 172, 122, 230), (98, 172)),
-        # a ponta da mão da frente desce até perto do joelho: fica fora da perna
-        perna_frente=([(128, 170, 170, 230), (170, 190, 192, 230)], (155, 170)),
-        abertura=28, erguer=8)]
-    # soco no chão (de frente): punhos, braços para cima, desce e afunda as mãos
-    ataque = [q['13'], q['10'], q['20'], q['20'], q['21'], q['22'], q['22'], q['23']]
+        perna_frente=((128, 170, 196, 232), (155, 170)),   # até a ponta do pé
+        abertura=28, erguer=8, braco=(braco, COTOVELO_YETI, 14, True))]
+
+    # pancada no chão, de lado: o tronco recua e o punho sobe, o tronco cai
+    # para a frente e o punho bate no chão à frente, levantando gelo
+    # o tronco gira no quadril; as pernas guardam uma faixa a mais da cintura,
+    # que fica por baixo e fecha a fresta quando o tronco inclina
+    quadril, giro = 178, (112, 168)
+
+    def pose(tronco, cotovelo, pedras=()):
+        _, cima = separar(corpo, (-M, -M, corpo.width, quadril))
+        # (sem o punho de trás, que desce até a cintura e vai junto com o tronco)
+        _, pernas = separar(corpo, [(84, 150, corpo.width, corpo.height), (-M, 176, corpo.width, corpo.height)])
+        b = mexer(braco, COTOVELO_YETI, cotovelo)
+        cima = compor(cima, b)
+        f = compor(pernas, mexer(cima, giro, tronco))
+        return (compor(f, gelo(f.size, pedras)) if pedras else f, x_lado)
+
+    ataque = [pose(0, 0),
+              pose(8, 25),
+              pose(12, 45),
+              pose(-10, 15),
+              pose(-28, 0, [(204, 212, 12), (178, 214, 9), (226, 220, 9), (192, 198, 8)]),
+              pose(-28, 0, [(212, 190, 10), (172, 186, 8), (236, 204, 8), (196, 176, 7), (246, 220, 6)]),
+              pose(-10, 0, [(226, 182, 6), (180, 170, 5), (250, 214, 5)])]
     montar('yeti', [('Idle', parado), ('Run', run), ('Attack', ataque)],
            escala=0.50, cores=18, sombra=(76, 16), faixa_topo=(0.35, 0.75))
 
