@@ -328,41 +328,72 @@ def esp(im):
 # Na folha, os quadros de frente não andam e o golpe muda de lado a cada quadro.
 # As animações são refeitas a partir de UMA pose de lado de cada um:
 # pernas e braço recortados e girados em volta do quadril/ombro.
+def recortar_magenta(arquivo, faixa_y, colunas, escala):
+    """Quadros de uma folha com fundo magenta liso (a arte nova do Wilson), já
+    na escala da arte antiga: lista de quadros RGBA com a margem M."""
+    a = np.asarray(Image.open(os.path.join(FOLHAS, arquivo)).convert('RGB')).astype(int)
+    quadros = []
+    for x0, x1 in colunas:
+        sub = a[faixa_y[0]:faixa_y[1], x0:x1]
+        r, g, b = sub[..., 0], sub[..., 1], sub[..., 2]
+        # magenta e a franja dele misturada com o contorno (nada do esqueleto é roxo)
+        fundo = (r - g > 60) & (b - g > 60)
+        rgb = np.where(fundo[..., None], 0, sub)
+        # a arte veio com um tom rosado do fundo: tira o excesso de vermelho e
+        # azul sobre o verde (osso fica cinza; gelo e pano, mais azuis que
+        # vermelhos, não mudam)
+        excesso = np.clip(np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1], 0, None)
+        rgb = rgb.copy(); rgb[..., 0] -= excesso; rgb[..., 2] -= excesso
+        im = Image.fromarray(np.dstack([rgb, np.where(fundo, 0, 255)]).astype('uint8'), 'RGBA')
+        im = im.convert('RGBa').resize((round(im.width * escala), round(im.height * escala)), Image.LANCZOS).convert('RGBA')
+        al = np.asarray(im).copy(); al[..., 3] = np.where(al[..., 3] >= 128, 255, 0)
+        im = Image.fromarray(al, 'RGBA')
+        com_margem = Image.new('RGBA', (im.width + 2 * M, im.height + 2 * M), (0, 0, 0, 0))
+        com_margem.paste(im, (M, M))
+        quadros.append(com_margem)
+    return quadros
+
+
+def altura(im):
+    linhas = np.nonzero((np.asarray(im)[:, :, 3] > 0).sum(1) >= 4)[0]
+    return linhas.max() - linhas.min()
+
+
+def x_dos_pes(im):
+    m = np.asarray(im)[:, :, 3] > 0
+    linhas = np.nonzero(m.sum(1) >= 2)[0]
+    ys, xs = np.nonzero(m[linhas.max() - 6:])
+    return float(xs.mean())
+
+
+# Arte nova do esqueleto (andando e atacando, 6 quadros cada, fundo magenta).
+# A folha antiga só serve de medida, para o esqueleto continuar do mesmo tamanho.
+FAIXA_ESQUELETO = (290, 480)
+ANDANDO_ESQUELETO = [(38, 232), (252, 451), (475, 669), (696, 890), (910, 1109), (1130, 1325)]
+ATACANDO_ESQUELETO = [(38, 232), (259, 443), (470, 662), (685, 901), (904, 1111), (1128, 1324)]
+#Altura do quadril no recorte (sem margem, antes da escala): o parado respira acima dela
+QUADRIL_ESQUELETO = 128
+
+
 def esqueleto():
-    q = recortar('esqueleto_gelo.webp',
-                 [(50, 244), (306, 501), (529, 674), (694, 840), (857, 1013)],
-                 [(36, 242), (279, 506), (534, 745), (792, 1003)])
-    lado = sem_pontinhos(q['33'], 30)    # de lado, lança para a frente
-    golpe, _ = separar(q['41'], (132, 138, 144, 162))   # risco solto ao lado do pé
-    golpe = sem_pontinhos(golpe, 20)     # estocada (com riscos de movimento)
-    golpe_limpo = sem_pontinhos(golpe, 80)
-    x_lado = ancora(lado, (0.0, 0.3))[0]    # pelo crânio
-    x_golpe = ancora(golpe_limpo, (0.0, 0.3))[0]
+    antigo = recortar('esqueleto_gelo.webp',
+                      [(50, 244), (306, 501), (529, 674), (694, 840), (857, 1013)],
+                      [(36, 242), (279, 506), (534, 745), (792, 1003)])
+    lado = sem_pontinhos(antigo['33'], 30)
+    ataque = recortar_magenta('esqueleto_ataque.png', FAIXA_ESQUELETO, ATACANDO_ESQUELETO, 1.0)
+    escala = altura(lado) / altura(ataque[0])
+    ataque = recortar_magenta('esqueleto_ataque.png', FAIXA_ESQUELETO, ATACANDO_ESQUELETO, escala)
+    andando = recortar_magenta('esqueleto_andando.png', FAIXA_ESQUELETO, ANDANDO_ESQUELETO, escala)
 
-    parado = [(f, x_lado) for f in respirar(lado, 121)]
-    run = [(f, x_lado) for f in caminhar(
-        lado,
-        perna_tras=((70, 121, 104, 160), (88, 121)),   # sem a ponta do cabo da lança
-        perna_frente=((104, 121, 148, 160), (116, 121)),
-        abertura=34, erguer=7)]
-    # preparo (tronco recua), estocada (a perna da frente avança, a de trás
-    # estica e o tronco vai junto com a lança), segura e volta
-    pivo = (95, 118)
-
-    def estocada(base, tronco, desloc, frente=0, tras=0):
-        corpo, pf = separar(base, (100, 128, 145, 162))
-        corpo, pt = separar(corpo, (40, 128, 100, 162))
-        f = compor(mexer(pt, (85, 128), -tras), mexer(pf, (112, 128), frente), corpo)
-        return (inclinar(f, 118, pivo, tronco, desloc), x_golpe)
-
-    ataque = [(lado, x_lado),
-              estocada(golpe_limpo, 8, (-7, 0)),
-              estocada(golpe_limpo, 13, (-13, 0), frente=-4),
-              estocada(golpe, -6, (12, 0), frente=10, tras=8),
-              estocada(golpe, -9, (18, 0), frente=14, tras=10),
-              estocada(golpe_limpo, -7, (15, 0), frente=14, tras=10),
-              estocada(golpe_limpo, -2, (5, 0), frente=4, tras=3)]
-    montar('esqueleto_gelo', [('Idle', parado), ('Run', run), ('Attack', ataque)],
+    # parado: a pose pronta do ataque, respirando
+    x_pronto = ancora(ataque[0], (0.0, 0.3))[0]
+    parado = [(f, x_pronto) for f in respirar(ataque[0], round(QUADRIL_ESQUELETO * escala))]
+    # andando: cada quadro centrado pelo crânio
+    run = andando
+    # ataque: os pés ficam no lugar e o corpo vai junto com a lança
+    recuo = x_pronto - x_dos_pes(ataque[0])
+    golpe = [(f, x_dos_pes(f) + recuo) for f in ataque]
+    montar('esqueleto_gelo', [('Idle', parado), ('Run', run), ('Attack', golpe)],
            escala=0.40, cores=18, sombra=(40, 10), faixa_topo=(0.0, 0.3))
 
 
@@ -455,5 +486,6 @@ def yeti():
 
 
 if __name__ == '__main__':
-    esqueleto()
-    yeti()
+    import sys
+    if 'esqueleto' in sys.argv or len(sys.argv) == 1: esqueleto()
+    if 'yeti' in sys.argv or len(sys.argv) == 1: yeti()
