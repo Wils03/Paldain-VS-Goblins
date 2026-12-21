@@ -80,7 +80,25 @@ var melhor_fase: int = 0;
 func _ready():
 	if "--script" in OS.get_cmdline_args():
 		arquivo = ARQUIVO_TESTE % OS.get_process_id();
+	else:
+		trazer_save_do_nome_antigo();
 	carregar();
+
+#O jogo se chamava "Paladin vs Goblins" e, no PC, o Godot guarda os dados numa
+#pasta com o nome do jogo. Na primeira vez com o nome novo, copia o progresso e
+#os volumes da pasta antiga (o Settings carrega depois deste autoload)
+const NOME_ANTIGO = "Paladin vs Goblins";
+const ARQUIVOS_SALVOS = ["progresso.cfg", "settings.cfg"];
+
+func trazer_save_do_nome_antigo():
+	var pasta_nova = OS.get_user_data_dir();
+	var pasta_antiga = pasta_nova.get_base_dir().path_join(NOME_ANTIGO);
+	if pasta_antiga == pasta_nova or not DirAccess.dir_exists_absolute(pasta_antiga): return
+	for nome in ARQUIVOS_SALVOS:
+		var de = pasta_antiga.path_join(nome);
+		var para = pasta_nova.path_join(nome);
+		if FileAccess.file_exists(de) and not FileAccess.file_exists(para):
+			DirAccess.copy_absolute(de, para);
 
 func _exit_tree():
 	if arquivo != ARQUIVO:

@@ -1,4 +1,4 @@
-# Prompts de áudio e arte — Paladin vs Goblins
+# Prompts de áudio e arte — Expedição às Terras Selvagens
 
 Estilo do jogo: pixel art medieval (Tiny Swords), visão de cima, sobrevivência contra hordas de goblins.
 
@@ -118,9 +118,9 @@ Use estes prompts num gerador de imagens (Midjourney, Leonardo, DALL·E, Ideogra
 pixel art game cover, top-down medieval fantasy, a brave knight in blue and gold armor with sword and shield standing on a grassy island, surrounded by a horde of green goblins with torches and dynamite, wooden bridge, pine trees, turquoise water, bright cheerful colors, Tiny Swords art style, clean outlines, title space at the top
 ```
 
-### Logo "Paladin vs Goblins"
+### Logo "Expedição às Terras Selvagens"
 ```
-pixel art game logo text "PALADIN VS GOBLINS", medieval wooden sign with gold metal trim, sword crossing behind the letters, small goblin peeking from the side, transparent background, 16-bit style
+pixel art game logo text "EXPEDIÇÃO ÀS TERRAS SELVAGENS", medieval wooden sign with gold metal trim, sword and bow crossing behind the letters, a goblin, a skeleton and a yeti peeking from the sides, transparent background, 16-bit style
 ```
 
 ### Ícone do jogo (512×512)
