@@ -10,7 +10,7 @@ virando de lado e sem caminhada. Este script:
      de uma pose de lado) e ataque.
 
 Saída: Enimes/<inimigo>/<inimigo>.png, quadros de 192x192, uma fileira por
-animação (Idle, Run, Attack), os pés em (96, 133) como nos goblins.
+animação (Idle, Run, Attack e, no yeti, Throw), os pés em (96, 133) como nos goblins.
 
 Uso: python tools/recortar_inimigos.py   (precisa de Pillow e numpy)
 """
@@ -194,6 +194,17 @@ def respirar(im, quadril, desce=(0, 2, 3, 2)):
     return [compor(pernas, mexer(corpo, (0, 0), 0, (0, d))) for d in desce]
 
 
+def bola_de_neve(tamanho, centro, r):
+    """Bola de neve na mão: branca, com o lado de baixo azulado."""
+    im = Image.new('RGBA', tamanho, (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    x, y = centro[0] + M, centro[1] + M
+    d.ellipse((x - r, y - r, x + r, y + r), fill=(150, 200, 235))
+    d.ellipse((x - r, y - r, x + r - 3, y + r - 4), fill=(240, 250, 255))
+    d.ellipse((x - r + 3, y - r + 3, x - r + 7, y - r + 7), fill=(255, 255, 255))
+    return im
+
+
 def gelo(tamanho, pedras, cores=((205, 238, 252), (125, 185, 228), (72, 124, 176))):
     """Pedaços de gelo e neve voando: pedras = [(x, y, raio)] no quadro sem margem."""
     im = Image.new('RGBA', tamanho, (0, 0, 0, 0))
@@ -374,7 +385,7 @@ def yeti():
     # que fica por baixo e fecha a fresta quando o tronco inclina
     quadril, giro = 178, (112, 168)
 
-    def pose(tronco, cotovelo, pedras=(), avanco=0, passo=0):
+    def pose(tronco, cotovelo, pedras=(), avanco=0, passo=0, mao=None):
         """avanco: o corpo vai para a frente; passo: a perna da frente avança
         (e a de trás estica) para a pancada cair longe dos pés."""
         _, cima = separar(corpo, (-M, -M, corpo.width, quadril))
@@ -384,7 +395,7 @@ def yeti():
         _, pernas = separar(corpo, [(x0, 150, corpo.width, corpo.height), (-M, 176, corpo.width, corpo.height)])
         pernas, frente = separar(pernas, (128, 170, 196, 232))
         pernas, tras = separar(pernas, (60, 172, 128, 232))
-        b = mexer(braco, COTOVELO_YETI, cotovelo)
+        b = mexer(braco if mao is None else mao, COTOVELO_YETI, cotovelo)
         cima = compor(cima, b)
         f = compor(mexer(tras, (98, 172), -passo * 0.6, (avanco // 3, 0)),
                    mexer(pernas, (0, 0), 0, (avanco // 2, 0)),
@@ -401,7 +412,16 @@ def yeti():
               pose(-28, 0, [(204, 212, 12), (178, 214, 9), (226, 220, 9), (192, 198, 8)], avanco=24, passo=18),
               pose(-28, 0, [(212, 190, 10), (172, 186, 8), (236, 204, 8), (196, 176, 7), (246, 220, 6)], avanco=24, passo=18),
               pose(-10, 0, [(226, 182, 6), (180, 170, 5), (250, 214, 5)], avanco=10, passo=8)]
-    montar('yeti', [('Idle', parado), ('Run', run), ('Attack', ataque)],
+    # arremesso da bola de neve: pega a bola, recua com o braço para trás e
+    # joga para a frente (a bola sai da mão no quadro 3)
+    com_bola = compor(braco, bola_de_neve(braco.size, (204, 168), 11))
+    arremesso = [pose(0, 0, mao=com_bola),
+                 pose(8, 30, mao=com_bola),
+                 pose(13, 55, mao=com_bola),
+                 pose(-8, 20, avanco=6, passo=6),
+                 pose(-12, -5, avanco=8, passo=8),
+                 pose(-4, 0, avanco=3, passo=3)]
+    montar('yeti', [('Idle', parado), ('Run', run), ('Attack', ataque), ('Throw', arremesso)],
            escala=0.50, cores=18, sombra=(76, 16), faixa_topo=(0.35, 0.75))
 
 
