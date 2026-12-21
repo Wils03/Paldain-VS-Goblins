@@ -107,9 +107,18 @@ func atualizar_despensa():
 	var l = rotulo(texto, 16, COR_OK if escolhido != "" else null);
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;
 	linhas_despensa.add_child(l);
+	var bolsa = rotulo(texto_da_bolsa(), 16);
+	bolsa.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;
+	linhas_despensa.add_child(bolsa);
 	despensa.reset_size();
 	#No canto de cima, à direita (à esquerda fica a pausa do celular)
 	despensa.position = Vector2(get_viewport().get_visible_rect().size.x - despensa.size.x - 6, 6);
+
+#Ouro e equipamentos guardados, que vão na próxima expedição
+func texto_da_bolsa() -> String:
+	var n = Progresso.total_de_equipamentos();
+	var itens = "nenhum equipamento" if n == 0 else ("1 equipamento" if n == 1 else "%d equipamentos" % n);
+	return "Bolsa: %d de ouro, %s" % [Progresso.ouro, itens];
 #endregion
 
 #region JANELA
@@ -317,6 +326,7 @@ func desenhar_saida():
 	conteudo.add_child(linha(escolha));
 	texto_livre(Cenarios.DESCRICOES[Progresso.cenario], 16);
 	texto_livre("Começa na fase %d. Vidas: %d de %d." % [Progresso.fase_inicial, Progresso.vidas, Progresso.VIDAS], 18);
+	texto_livre("%s. Voltar vencendo traz o ouro (pagando %d de taxa de retorno) e os equipamentos; morrendo, perde tudo." % [texto_da_bolsa(), Progresso.TAXA_RETORNO], 16);
 	texto_livre("A cada 5 fases aparece um chefe sorteado. Morrendo, você perde o que achou na fase, volta aqui e recua uma fase; sem vidas, recomeça da fase 1 com metade das sementes.", 16);
 	conteudo.add_child(linha([botao("Partir", partir), botao("Ficar", fechar)]));
 

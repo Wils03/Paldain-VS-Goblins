@@ -10,6 +10,9 @@ extends Node
 #   expedição inteira seguinte (um prato por expedição).
 # - Voltar depois de vencer o chefe leva todas as sementes achadas; morrer ou
 #   abandonar a partida leva só a metade.
+# - BOLSA: voltar vencendo também leva o ouro (menos a taxa de retorno) e os
+#   equipamentos, que vão com o herói na próxima expedição. Morrer ou abandonar
+#   perde todo o ouro e todos os equipamentos.
 
 const ARQUIVO = "user://progresso.cfg";
 #Rodando testes (--script), grava em outro arquivo (um por processo, apagado ao
@@ -70,6 +73,16 @@ var fase_inicial: int = 1;
 #Vidas: cada morte volta ao acampamento e recua uma fase; sem vidas, recomeça da fase 1
 const VIDAS = 3;
 var vidas: int = VIDAS;
+#BOLSA guardada no acampamento: ouro e equipamentos ({tipo: id} e a mochila)
+const TAXA_RETORNO = 10;
+var ouro: int = 0;
+var equipados: Dictionary = {};
+var mochila: Array = [];
+#O que saiu do acampamento na expedição em andamento (fora do save: fechar o
+#jogo no meio da expedição conta como abandonar)
+var ouro_da_expedicao: int = 0;
+var equipados_da_expedicao: Dictionary = {};
+var mochila_da_expedicao: Array = [];
 #Cenário escolhido na saída do acampamento (systems/cenarios.gd)
 var cenario: String = "campos";
 #Recordes. fases_vencidas também é o relógio da horta
@@ -130,6 +143,9 @@ func comecar_do_zero():
 	fase_inicial = 1;
 	vidas = VIDAS;
 	cenario = "campos";
+	ouro = 0;
+	equipados = {};
+	mochila = [];
 	expedicoes = 0;
 	melhor_fase = 0;
 
@@ -151,6 +167,9 @@ func carregar():
 	vidas = clampi(int(config.get_value("expedicao", "vidas", VIDAS)), 1, VIDAS);
 	cenario = str(config.get_value("expedicao", "cenario", "campos"));
 	if not cenario in Cenarios.LISTA: cenario = "campos";
+	ouro = maxi(0, int(config.get_value("bolsa", "ouro", 0)));
+	equipados = config.get_value("bolsa", "equipados", {});
+	mochila = config.get_value("bolsa", "mochila", []);
 
 func salvar():
 	var config = ConfigFile.new();
@@ -165,6 +184,9 @@ func salvar():
 	config.set_value("expedicao", "fase_inicial", fase_inicial);
 	config.set_value("expedicao", "vidas", vidas);
 	config.set_value("expedicao", "cenario", cenario);
+	config.set_value("bolsa", "ouro", ouro);
+	config.set_value("bolsa", "equipados", equipados);
+	config.set_value("bolsa", "mochila", mochila);
 	config.save(arquivo);
 
 func apagar_tudo():
@@ -247,6 +269,13 @@ func iniciar_expedicao():
 	em_expedicao = true;
 	sementes_da_expedicao = {};
 	sementes_da_fase = {};
+	#A bolsa sai do acampamento junto com o herói
+	ouro_da_expedicao = ouro;
+	equipados_da_expedicao = equipados.duplicate();
+	mochila_da_expedicao = mochila.duplicate();
+	ouro = 0;
+	equipados = {};
+	mochila = [];
 	expedicoes += 1;
 	salvar();
 
@@ -272,15 +301,23 @@ func fase_concluida(fase: int):
 	salvar();
 
 #Volta ao acampamento depois de vencer a fase: leva tudo e a próxima expedição
-#começa na fase seguinte
-func voltar_vencendo(fase: int) -> Dictionary:
+#começa na fase seguinte. ouro_na_bolsa, equipados_agora e mochila_agora: o que
+#o herói tem ao voltar (o ouro paga a taxa de retorno)
+func voltar_vencendo(fase: int, ouro_na_bolsa: int = 0, equipados_agora: Dictionary = {}, mochila_agora: Array = []) -> Dictionary:
 	fase_inicial = fase + 1;
+	ouro = ouro_que_volta(ouro_na_bolsa);
+	equipados = equipados_agora.duplicate();
+	mochila = mochila_agora.duplicate();
 	return concluir_expedicao(true);
 
 #Morreu (ou desistiu) na fase: perde o que achou nela. Com vidas sobrando, leva
 #o resto e recua uma fase; na última vida leva a metade e recomeça da fase 1
 func morrer(fase: int) -> Dictionary:
 	sementes_da_fase = {};
+	#Perde a bolsa inteira (o que estava guardado já saiu com o herói)
+	ouro = 0;
+	equipados = {};
+	mochila = [];
 	vidas -= 1;
 	if vidas > 0:
 		fase_inicial = maxi(1, fase - 1);
@@ -302,8 +339,19 @@ func concluir_expedicao(inteira: bool) -> Dictionary:
 	sementes_da_fase = {};
 	em_expedicao = false;
 	prato_da_expedicao = "";
+	ouro_da_expedicao = 0;
+	equipados_da_expedicao = {};
+	mochila_da_expedicao = [];
 	salvar();
 	return resultado;
+
+#Ouro que chega ao acampamento depois de pagar a taxa de retorno
+static func ouro_que_volta(ouro_na_bolsa: int) -> int:
+	return maxi(ouro_na_bolsa - TAXA_RETORNO, 0);
+
+#Quantos equipamentos estão guardados na bolsa
+func total_de_equipamentos() -> int:
+	return equipados.size() + mochila.size();
 
 #Texto curto do resultado, ex.: "3 de 5 sementes guardadas"
 static func texto_do_resultado(resultado: Dictionary) -> String:
