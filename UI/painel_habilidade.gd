@@ -4,7 +4,7 @@ extends Panel
 #botão de toque mostra a recarga, e este painel some.
 
 func _ready():
-	$Nome.text = "%s\nCooldown" % Personagens.ficha(Settings.personagem).habilidade_curta;
+	$Nome.text = "%s\nRecarga" % Personagens.ficha(Settings.personagem).habilidade_curta;
 
 func _process(_delta):
 	visible = get_tree().get_first_node_in_group("touch_controls") == null;

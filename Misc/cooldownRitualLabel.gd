@@ -11,7 +11,7 @@ func update_cooldown_ritual():
 		cooldownRitual.text = str("---");
 	else:
 		if player.ritual_cooldown == 0:
-			print("SACRED SPELL PRONTO");
+			print("ESPECIAL PRONTO");
 		if player.ritual_cooldown < 0:
 			cooldownRitual.text = str(0)
 		else:

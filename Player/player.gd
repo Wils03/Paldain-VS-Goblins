@@ -103,7 +103,7 @@ const INCLINACAO_DIAGONAL = deg_to_rad(35.0);
 const AVANCO_ESPADA = 60.0;
 @onready var posicao_espada: Vector2 = area_da_espada.position;
 
-signal gold_colected(value: int); #Player emitie sinal quando pega gold
+signal gold_colected(value: int); #O player emite este sinal quando pega ouro
 
 #Antes do _ready dos filhos: os Upgrades guardam os atributos base já do personagem certo
 func _enter_tree():
@@ -194,7 +194,7 @@ func _process(delta: float) -> void:
 				tempo_mirando = 0.0;
 			else:
 				attack();
-		#Precossar animação e rotação sprite
+		#Processar animação e rotação do sprite
 		play_run_idle_animation();
 		if not is_attacking:
 			rotate_animation();
@@ -505,7 +505,7 @@ func update_hitbox_detection(delta):
 	#TEMPORIZADOR
 	hitbox_cooldown -= delta
 	if hitbox_cooldown > 0 : return
-	#FREQUENCIA (2x por segindo)
+	#FREQUÊNCIA (1x por segundo)
 	hitbox_cooldown = 1
 	#Processar HitboxArea
 	var bodies = hitbox_area.get_overlapping_bodies();
@@ -676,5 +676,5 @@ func jogar_oleo():
 
 func obtain_gold(amout: int) -> int:
 	gold_in_bag += amout
-	print("Player obteve ", amout," de gold. Sua bag contém: ",gold_in_bag,".");
+	print("Player obteve ", amout, " de ouro. A bolsa contém: ", gold_in_bag, ".");
 	return gold_in_bag

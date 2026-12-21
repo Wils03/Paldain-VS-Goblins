@@ -10,7 +10,7 @@ extends CanvasLayer
 
 func _ready():
 	#Nome do especial do personagem escolhido
-	$PanelContainer/Label.text = "%s\nCooldown" % Personagens.ficha(Settings.personagem).especial_curto
+	$PanelContainer/Label.text = "%s\nRecarga" % Personagens.ficha(Settings.personagem).especial_curto
 
 # Alarga o pergaminho do ouro para o número nunca ficar cortado
 func ajustar_painel_ouro():
@@ -24,7 +24,7 @@ func ajustar_painel_ouro():
 func _process(delta):
 	#UPDATE LABELS
 	timer_label.text = GameManager.time_elapsed_string
-	var gold_text = str(GameManager.gold_counter, " Gold")
+	var gold_text = str(GameManager.gold_counter, " de ouro")
 	if gold_label.text != gold_text:
 		gold_label.text = gold_text
 		ajustar_painel_ouro()

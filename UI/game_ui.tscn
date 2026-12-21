@@ -149,7 +149,7 @@ offset_top = 16.0
 offset_right = 185.0
 offset_bottom = 51.0
 size_flags_horizontal = 8
-text = "0 Gold"
+text = "0 de ouro"
 label_settings = SubResource("LabelSettings_4swcm")
 script = ExtResource("4_a6avt")
 
@@ -168,7 +168,7 @@ offset_bottom = 85.0
 size_flags_horizontal = 4
 size_flags_vertical = 0
 text = "Ritual
-Cooldown"
+Recarga"
 label_settings = SubResource("LabelSettings_0tu6s")
 horizontal_alignment = 1
 
@@ -214,7 +214,7 @@ offset_top = 10.0
 offset_right = 109.0
 offset_bottom = 85.0
 text = "Anjos
-Cooldown"
+Recarga"
 label_settings = SubResource("LabelSettings_0tu6s")
 horizontal_alignment = 1
 
@@ -235,7 +235,7 @@ offset_left = 31.0
 offset_top = 91.0
 offset_right = 109.0
 offset_bottom = 114.0
-text = "Press E"
+text = "Aperte E"
 label_settings = SubResource("LabelSettings_0tu6s")
 horizontal_alignment = 1
 

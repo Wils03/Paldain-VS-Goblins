@@ -30,7 +30,7 @@ func get_random_drop_item() -> PackedScene:
 		max_chance += drop_chance
 	#jogar dado
 	var random_value = randf() * max_chance;
-	#girar rolet
+	#girar a roleta
 	var needle: float = 0;
 	for i in loot.size():
 		var drop_item = loot[i]

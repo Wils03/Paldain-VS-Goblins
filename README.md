@@ -5,8 +5,8 @@ Paladin VS Goblins é um emocionante jogo que desafia os jogadores a eliminar o 
 
 ### Destaques
 - Hordas que crescem com o tempo, em ondas.
-- Goblins com tocha, goblins TNT que arremessam dinamite à distância, pawns e ovelhas.
-- **Invasor:** a partir da fase 2, um goblin gigante e avermelhado pode aparecer a qualquer momento. Esquive da investida marcada no chão e derrote-o para ganhar ouro e um equipamento.
+- Goblins com tocha, goblins TNT que arremessam dinamite à distância, peões e ovelhas.
+- **Invasor:** a partir da fase 2, um goblin gigante e avermelhado pode aparecer a qualquer momento. Esquive-se da investida marcada no chão e derrote-o para ganhar ouro e um equipamento.
 - **Chefes:** nas fases 5, 10, 15... um chefe sorteado chega. O **Rei goblin** marca círculos vermelhos e joga dinamites; o **Xamã goblin** luta de longe com bolas e círculos de fogo, chama goblins e some quando você chega perto. Derrote-o para terminar a fase; se passarem 5 minutos, ele entra em fúria.
 - **Vidas:** cada expedição tem 3 vidas. Morrendo, você volta ao acampamento, recua uma fase e perde o que achou nela; sem vidas, recomeça da fase 1. Voltar ao acampamento depois de vencer uma fase guarda o ponto: a próxima expedição começa na fase seguinte.
 - Goblin TNT pegando fogo pode **explodir** e ferir todos em volta, inclusive você.
@@ -23,7 +23,7 @@ Paladin VS Goblins é um emocionante jogo que desafia os jogadores a eliminar o 
 - Se o paladino se descuidar, pode ficar **cercado** pela horda.
 
 ## Desenvolvimento
-Este jogo foi desenvolvido utilizando a Godot Engine e programação em GDScript, garantindo uma jogabilidade fluída e envolvente.
+Este jogo foi desenvolvido utilizando a Godot Engine e programação em GDScript, garantindo uma jogabilidade fluida e envolvente.
 
 - **Engine:** Godot Engine 4.6 (projeto iniciado na 4.2)
 - **Linguagem:** GDScript

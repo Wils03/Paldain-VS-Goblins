@@ -46,7 +46,7 @@ offset_top = -354.0
 offset_right = 687.0
 offset_bottom = -331.0
 scale = Vector2(4, 4)
-text = "Atttack_side_1"
+text = "Attack_side_1"
 autowrap_mode = 2
 metadata/_edit_use_anchors_ = true
 
@@ -56,7 +56,7 @@ offset_top = -146.0
 offset_right = 687.0
 offset_bottom = -123.0
 scale = Vector2(4, 4)
-text = "Atttack_side_2"
+text = "Attack_side_2"
 autowrap_mode = 2
 metadata/_edit_use_anchors_ = true
 
@@ -66,7 +66,7 @@ offset_top = 69.0
 offset_right = 698.0
 offset_bottom = 92.0
 scale = Vector2(4, 4)
-text = "Atttack_down_1"
+text = "Attack_down_1"
 autowrap_mode = 2
 metadata/_edit_use_anchors_ = true
 
@@ -76,7 +76,7 @@ offset_top = 241.0
 offset_right = 698.0
 offset_bottom = 264.0
 scale = Vector2(4, 4)
-text = "Atttack_down_2"
+text = "Attack_down_2"
 autowrap_mode = 2
 metadata/_edit_use_anchors_ = true
 
@@ -86,7 +86,7 @@ offset_top = 424.0
 offset_right = 698.0
 offset_bottom = 447.0
 scale = Vector2(4, 4)
-text = "Atttack_up_1"
+text = "Attack_up_1"
 autowrap_mode = 2
 metadata/_edit_use_anchors_ = true
 
@@ -96,7 +96,7 @@ offset_top = 623.0
 offset_right = 698.0
 offset_bottom = 646.0
 scale = Vector2(4, 4)
-text = "Atttack_up_2"
+text = "Attack_up_2"
 autowrap_mode = 2
 metadata/_edit_use_anchors_ = true
 
