@@ -5,6 +5,7 @@ extends Node2D
 
 func _ready():
 	GameManager.game_over.connect(trigger_game_over);
+	Cenarios.aplicar(self, Progresso.cenario);
 
 func trigger_game_over():
 	if game_ui:
