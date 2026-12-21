@@ -27,6 +27,7 @@ Progresso="*res://systems/progresso.gd"
 Settings="*res://systems/settings.gd"
 MusicManager="*res://systems/music_manager.gd"
 Sfx="*res://systems/sfx_manager.gd"
+Cursor="*res://systems/cursor.gd"
 
 [display]
 
