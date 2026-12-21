@@ -192,6 +192,11 @@ def coelho():
         for cx in centros:
             p = sem_fundo(f, (cx - LARGURA // 2, base - ALTURA + 4, cx + LARGURA // 2, base + 4), tol=30, cortar=False)
             quadros.append(redim(p, LARGURA * ESC, ALTURA * ESC))
+    #O quadro dormindo pegava a ponta do letreiro "DORMINDO" da folha (em cima)
+    #e de um "z" maior cortado na beirada: só ficam o coelho e os "z" pequenos
+    a = np.array(quadros[-1])
+    a[:12] = 0; a[:20, -3:] = 0
+    quadros[-1] = Image.fromarray(a, "RGBA")
     w, h = quadros[0].size
     tira = Image.new("RGBA", (w * len(quadros), h))
     for i, q in enumerate(quadros): tira.alpha_composite(q, (i * w, 0))

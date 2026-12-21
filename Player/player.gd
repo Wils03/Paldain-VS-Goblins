@@ -65,6 +65,14 @@ const PE_DO_INIMIGO = Vector2(0, 17);
 #No toque, a flecha procura o inimigo mais perto dentro deste ângulo da mira
 const ABERTURA_MIRA_TOQUE = deg_to_rad(30.0);
 var direcao_do_tiro: Vector2 = Vector2.RIGHT;
+#MIRA DO ARCO (PC): segurando o clique aparece a linha da flecha; ao soltar, atira
+const TEMPO_PARA_MIRA = 0.12;
+var mirando: bool = false;
+var tempo_mirando: float = 0.0;
+#Soltou o clique no meio de outro tiro ou rolando: atira assim que der
+var tiro_guardado: bool = false;
+var mira: MiraArco;
+var alcance_flecha: float = 360.0;
 
 var input_vector: Vector2 = Vector2(0, 0);
 var is_running: bool = false;
@@ -131,6 +139,12 @@ func _ready():
 	gold_colected.connect(func(value: int) : GameManager.gold_counter += equipamentos.ouro_com_bonus(value) );
 	if personagem.has("companheiro"):
 		chamar_companheiro.call_deferred();
+	mira = MiraArco.new();
+	add_child(mira);
+	if flecha_scene:
+		var flecha = flecha_scene.instantiate();
+		alcance_flecha = flecha.alcance;
+		flecha.free();
 
 #Fica no mapa, e não dentro do player, para voar solto
 func chamar_companheiro():
@@ -146,11 +160,16 @@ func _process(delta: float) -> void:
 		esquiva.comecar();
 	if not esquiva.ativa():
 		if pode_lutar and Input.is_action_just_pressed("attack_1"):
-			attack();
+			if usa_mira():
+				mirando = true;
+				tempo_mirando = 0.0;
+			else:
+				attack();
 		#Precossar animação e rotação sprite
 		play_run_idle_animation();
 		if not is_attacking:
 			rotate_animation();
+	atualizar_mira(delta);
 	#PROCESSAR DANO
 	update_hitbox_detection(delta);
 	#RITUAL
@@ -249,6 +268,29 @@ func em_8_direcoes(mira: Vector2) -> Vector2:
 
 func direcao_de_mira() -> Vector2:
 	return em_8_direcoes(vetor_de_mira());
+
+#Só o arco no PC: no celular a flecha já procura o inimigo sozinha
+func usa_mira() -> bool:
+	return personagem.get("ataque", "") == "arco" and not mira_por_toque();
+
+func atualizar_mira(delta: float):
+	if mirando:
+		tempo_mirando += delta;
+		if not Input.is_action_pressed("attack_1") or not pode_lutar:
+			mirando = false;
+			tiro_guardado = pode_lutar;
+	if tiro_guardado and not is_attacking and not esquiva.ativa():
+		tiro_guardado = false;
+		attack();
+	if mira == null: return
+	if mirando and tempo_mirando >= TEMPO_PARA_MIRA:
+		var alvo = vetor_de_mira();
+		mira.mostrar(global_position + SAIDA_FLECHA, alvo, alcance_flecha, equipamentos.dano_da_queimadura() > 0.0, delta);
+		#Vira para o lado da mira enquanto espera
+		if not is_attacking and not esquiva.ativa() and absf(alvo.x) > 4.0:
+			$Sprite2D.flip_h = alvo.x < 0;
+	else:
+		mira.esconder();
 
 func attack() -> void:
 	if is_attacking: return
