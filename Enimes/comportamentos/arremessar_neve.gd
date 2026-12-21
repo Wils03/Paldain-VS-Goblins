@@ -14,8 +14,9 @@ extends Node
 @export var animacao: String = "Throw";
 #Quadro da animação em que a bola sai da mão
 @export var quadro_soltar: int = 3;
-#De onde a bola sai, em relação ao yeti virado para a direita (pés em y = 17)
-@export var mao: Vector2 = Vector2(34, 17);
+#De onde a bola sai, em relação ao yeti virado para a direita: o ponto no chão;
+#a bola é desenhada BolaDeNeve.ALTURA acima dele, no punho do soco (quadro 3)
+@export var mao: Vector2 = Vector2(50, 23);
 
 const PES = Vector2(0, 17);
 
