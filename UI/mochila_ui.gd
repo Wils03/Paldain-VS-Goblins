@@ -4,6 +4,7 @@ extends CanvasLayer
 #MOCHILA DE EQUIPAMENTOS. O jogo fica pausado enquanto ela está aberta.
 # - Tecla I ou toque no ícone da mochila: ver os itens e escolher quais usar
 # - Ao pegar um item com o espaço já ocupado: pergunta se equipa ou guarda
+# - Com muitos itens, a lista rola (título e botão de fechar ficam sempre à vista)
 
 const GRUPO = "mochila_ui";
 const TEMA = preload("res://UI/ui_theme.tres");
@@ -11,8 +12,13 @@ const COR_TITULO = Color(0.42, 0, 0);
 #Evita que um clique de ataque aperte um botão assim que a tela abre
 const ESPERA_DOS_BOTOES = 0.35;
 const NOME_DO_TIPO = {"arma": "Arma", "anel": "Anel", "acessorio": "Acessório"};
+#Espaço da tela que fica para o título, o botão de fechar e as bordas do painel
+const FORA_DA_LISTA = 250.0;
 
 var conteudo: VBoxContainer;
+#Onde as linhas são postas: o conteúdo ou a lista que rola
+var destino: VBoxContainer;
+var rolagem: ScrollContainer;
 var equipamentos: Equipamentos;
 #Item que espera a resposta de equipar ou guardar ("" = vendo a mochila)
 var pendente: String = "";
@@ -38,6 +44,7 @@ func _ready():
 	conteudo = VBoxContainer.new();
 	conteudo.add_theme_constant_override("separation", 10);
 	painel.add_child(conteudo);
+	destino = conteudo;
 
 func _process(_delta):
 	#O tempo da loja acabou com a mochila aberta
@@ -109,6 +116,27 @@ func limpar():
 	for node in conteudo.get_children():
 		conteudo.remove_child(node);
 		node.queue_free();
+	destino = conteudo;
+	rolagem = null;
+
+#Lista que rola quando não cabe na tela; as linhas seguintes vão para ela
+func abrir_lista():
+	rolagem = ScrollContainer.new();
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;
+	#O foco do teclado/controle leva a lista até o botão
+	rolagem.follow_focus = true;
+	conteudo.add_child(rolagem);
+	destino = VBoxContainer.new();
+	destino.add_theme_constant_override("separation", 10);
+	destino.size_flags_horizontal = Control.SIZE_EXPAND_FILL;
+	rolagem.add_child(destino);
+
+#Fecha a lista: altura de tudo que tem, até o que cabe na tela
+func fechar_lista():
+	var cabe = get_viewport().get_visible_rect().size.y - FORA_DA_LISTA;
+	var altura = destino.get_combined_minimum_size().y;
+	rolagem.custom_minimum_size = Vector2(destino.get_combined_minimum_size().x + 16.0, minf(altura, cabe));
+	destino = conteudo;
 
 func montar_pergunta():
 	limpar();
@@ -132,13 +160,14 @@ func montar_pergunta():
 func montar_mochila():
 	limpar();
 	titulo("MOCHILA");
+	abrir_lista();
 	for tipo in Equipamentos.TIPOS:
 		var id = equipamentos.equipado(tipo);
 		if id != "":
 			linha_do_item(id, "Em uso");
 		else:
 			texto("%s: espaço vazio" % NOME_DO_TIPO[tipo], 18);
-	conteudo.add_child(HSeparator.new());
+	destino.add_child(HSeparator.new());
 	var botoes = [];
 	for id in equipamentos.mochila:
 		var linha = linha_do_item(id, "Guardado");
@@ -149,6 +178,7 @@ func montar_mochila():
 		botoes.append(b);
 	if equipamentos.mochila.is_empty():
 		texto("Nenhum item guardado.", 18);
+	fechar_lista();
 	var sair = botao("Fechar", fechar);
 	sair.custom_minimum_size = Vector2(220, 60);
 	sair.size_flags_horizontal = Control.SIZE_SHRINK_CENTER;
@@ -173,7 +203,7 @@ func texto(valor: String, tamanho: int) -> Label:
 	label.text = valor;
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;
 	label.add_theme_font_size_override("font_size", tamanho);
-	conteudo.add_child(label);
+	destino.add_child(label);
 	return label;
 
 func linha_do_item(id: String, situacao: String) -> HBoxContainer:
@@ -191,7 +221,7 @@ func linha_do_item(id: String, situacao: String) -> HBoxContainer:
 	label.text = "%s: %s\n%s" % [situacao, Equipamentos.nome(id), Equipamentos.DEFINICOES[id].efeito];
 	label.add_theme_font_size_override("font_size", 18);
 	linha.add_child(label);
-	conteudo.add_child(linha);
+	destino.add_child(linha);
 	return linha;
 
 func botao(valor: String, acao: Callable) -> Button:
