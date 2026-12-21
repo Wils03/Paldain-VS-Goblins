@@ -62,6 +62,8 @@ No Godot: **Projeto > Exportar > Windows Desktop > Exportar Projeto**. O execut�
 | Mochila de equipamentos | I | — |
 | Pausar / continuar | ESC | — |
 
+No celular (versão Android), o arqueiro e o artificer também miram: arraste o dedo a partir do botão do ataque, do especial ou da habilidade e solte para atirar. Voltar o dedo para o botão antes de soltar cancela; um toque sem arrastar usa o alvo automático.
+
 ### Volume
 No menu principal (botão **Volume**) ou na pausa (**ESC**) é possível ajustar separadamente: **Geral, Música, Efeitos, Ambiente e Diálogo**. Os valores ficam salvos entre as sessões.
 

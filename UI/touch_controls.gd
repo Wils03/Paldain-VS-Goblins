@@ -2,12 +2,16 @@ extends CanvasLayer
 
 #Controles de toque (versão celular):
 # - joystick: toque e arraste em qualquer lugar da metade esquerda da tela
-# - botão grande (espada ou arco): ataca (segurando, continua atacando)
+# - botão grande (espada ou arco): ataca (segurando, continua atacando;
+#   o arqueiro arrastando o dedo mira)
 # - botão pequeno: especial do personagem (mostra a recarga)
 # - botão de cima: habilidade do personagem (mostra a recarga)
 # - botão da bota: esquiva (mostra a recarga em volta)
 # - ícone da mochila, ao lado dos equipamentos: abre a mochila
 # - botão de pausa (e o botão "voltar" do Android)
+#MIRA: arrastando o dedo a partir do botão, o arqueiro mira a flecha e a chuva
+#de flechas, e o artificer mira o óleo; solta para atirar. Voltar o dedo para
+#o botão antes de soltar cancela. Um toque sem arrastar usa o alvo automático.
 #No acampamento só há joystick, esquiva, pausa e o botão de usar (a mesma ação da
 #habilidade), no lugar do ataque.
 #Eles acionam as mesmas ações do teclado (move_*, attack_1, sacred_spell,
@@ -22,6 +26,10 @@ const ESQUIVA_RAIO = 44.0;
 const HABILIDADE_RAIO = 46.0;
 const PAUSA_TAMANHO = 52.0;
 const REPETIR_ATAQUE = 0.12;
+#Arrasto mínimo (a partir do centro do botão) para começar a mirar
+const MIRA_ZONA_MORTA = 28.0;
+#Arrasto que leva a área até o fim do alcance
+const MIRA_ARRASTO_MAXIMO = 120.0;
 
 #Ícones do personagem escolhido
 var icone_ataque: Texture2D = load(Personagens.ficha(Settings.personagem).icone_ataque);
@@ -45,6 +53,11 @@ var dedo_habilidade := -1;
 var stick_base := Vector2.ZERO;
 var stick_ponta := Vector2.ZERO;
 var tempo_ataque := 0.0;
+#Mira arrastando: onde está o dedo e se já saiu do botão alguma vez
+var ponta_ataque := Vector2.ZERO;
+var ponta_area := Vector2.ZERO;
+var mirando_ataque := false;
+var mirando_area := false;
 
 func _ready():
 	#O player vê este grupo e mira pelo joystick em vez do mouse
@@ -99,7 +112,7 @@ func _process(delta):
 	#Segurando a espada: ataca de novo assim que o golpe anterior termina
 	if dedo_ataque != -1:
 		tempo_ataque -= delta;
-		if tempo_ataque <= 0.0 and not GameManager.player.is_attacking:
+		if tempo_ataque <= 0.0 and not mirando_ataque and not GameManager.player.is_attacking:
 			apertar_ataque();
 	tela.queue_redraw();
 
@@ -118,13 +131,21 @@ func _input(event):
 			Input.action_press("dodge");
 		elif pos.distance_to(centro_habilidade()) <= (ATAQUE_RAIO if acampamento else HABILIDADE_RAIO) + 12:
 			dedo_habilidade = event.index;
-			Input.action_press("habilidade");
+			if mira_na_habilidade():
+				comecar_mira_de_area(pos);
+			else:
+				Input.action_press("habilidade");
 		elif not acampamento and pos.distance_to(centro_ataque()) <= ATAQUE_RAIO + 14:
 			dedo_ataque = event.index;
+			ponta_ataque = pos;
+			mirando_ataque = false;
 			apertar_ataque();
 		elif not acampamento and pos.distance_to(centro_ritual()) <= RITUAL_RAIO + 14:
 			dedo_ritual = event.index;
-			Input.action_press("sacred_spell");
+			if mira_no_especial():
+				comecar_mira_de_area(pos);
+			else:
+				Input.action_press("sacred_spell");
 		elif pos.x < tamanho().x * 0.5 and dedo_stick == -1:
 			dedo_stick = event.index;
 			stick_base = pos;
@@ -139,20 +160,95 @@ func _input(event):
 		elif event.index == dedo_ataque:
 			dedo_ataque = -1;
 			Input.action_release("attack_1");
+			soltar_mira_de_ataque();
 		elif event.index == dedo_ritual:
 			dedo_ritual = -1;
 			Input.action_release("sacred_spell");
+			if mira_no_especial(): soltar_mira_de_area(true);
 		elif event.index == dedo_esquiva:
 			dedo_esquiva = -1;
 			Input.action_release("dodge");
 		elif event.index == dedo_habilidade:
 			dedo_habilidade = -1;
 			Input.action_release("habilidade");
+			if mira_na_habilidade(): soltar_mira_de_area(false);
+	elif event is InputEventScreenDrag and event.index == dedo_ataque:
+		arrastar_mira_de_ataque(pos);
+		get_viewport().set_input_as_handled();
+	elif event is InputEventScreenDrag and ((event.index == dedo_ritual and mira_no_especial()) or (event.index == dedo_habilidade and mira_na_habilidade())):
+		arrastar_mira_de_area(pos, centro_ritual() if event.index == dedo_ritual else centro_habilidade());
+		get_viewport().set_input_as_handled();
 	elif event is InputEventScreenDrag and event.index == dedo_stick:
 		var deslocamento = (pos - stick_base).limit_length(STICK_RAIO);
 		stick_ponta = stick_base + deslocamento;
 		aplicar_direcao(deslocamento / STICK_RAIO);
 		get_viewport().set_input_as_handled();
+
+#region MIRA ARRASTANDO
+func ataque_do_player() -> String:
+	var player = GameManager.player;
+	return player.personagem.get("ataque", "") if player else "";
+
+func mira_no_ataque() -> bool:
+	return ataque_do_player() == "arco";
+
+func mira_no_especial() -> bool:
+	return not acampamento and ataque_do_player() == "arco";
+
+func mira_na_habilidade() -> bool:
+	return not acampamento and ataque_do_player() == "adaga";
+
+func arrastar_mira_de_ataque(pos: Vector2):
+	ponta_ataque = pos;
+	if not mira_no_ataque(): return
+	var v = pos - centro_ataque();
+	if v.length() > MIRA_ZONA_MORTA:
+		mirando_ataque = true;
+		GameManager.player.toque_mira_ataque = v.normalized();
+	else:
+		#De volta ao botão: cancela (soltar aqui não atira)
+		GameManager.player.toque_mira_ataque = Vector2.ZERO;
+
+func soltar_mira_de_ataque():
+	var player = GameManager.player;
+	if mirando_ataque and player and player.toque_mira_ataque != Vector2.ZERO:
+		player.atirar_mirado();
+	mirando_ataque = false;
+
+func comecar_mira_de_area(pos: Vector2):
+	ponta_area = pos;
+	mirando_area = false;
+
+func arrastar_mira_de_area(pos: Vector2, centro: Vector2):
+	ponta_area = pos;
+	var v = pos - centro;
+	if v.length() > MIRA_ZONA_MORTA:
+		mirando_area = true;
+		GameManager.player.toque_mira_area = (v / MIRA_ARRASTO_MAXIMO).limit_length(1.0);
+	else:
+		GameManager.player.toque_mira_area = Vector2.ZERO;
+
+#Sem arrastar: alvo automático. Arrastou e voltou ao botão: cancela
+func soltar_mira_de_area(especial: bool):
+	var player = GameManager.player;
+	if player == null: return
+	var cancelou = mirando_area and player.toque_mira_area == Vector2.ZERO;
+	mirando_area = false;
+	if cancelou: return
+	if especial:
+		player.lancar_especial_mirado();
+	else:
+		player.usar_habilidade_mirada();
+
+func desenhar_dedo_mirando(centro: Vector2, ponta: Vector2):
+	var v = ponta - centro;
+	var cancela = v.length() <= MIRA_ZONA_MORTA;
+	var cor = Color(1, 0.4, 0.3, 0.8) if cancela else Color(1, 0.95, 0.7, 0.85);
+	if not cancela:
+		tela.draw_line(centro, ponta, Color(cor, 0.5), 4.0, true);
+	tela.draw_circle(ponta, 18.0, Color(cor, 0.35));
+	tela.draw_arc(ponta, 18.0, 0, TAU, 24, cor, 3.0, true);
+#endregion
 
 func apertar_ataque():
 	#Solta e aperta de novo para contar como um novo "apertou agora"
@@ -178,6 +274,10 @@ func acao(nome: String, apertada: bool):
 
 func soltar_tudo():
 	dedo_stick = -1; dedo_ataque = -1; dedo_ritual = -1; dedo_esquiva = -1; dedo_habilidade = -1;
+	mirando_ataque = false; mirando_area = false;
+	if GameManager.player:
+		GameManager.player.toque_mira_ataque = Vector2.ZERO;
+		GameManager.player.toque_mira_area = Vector2.ZERO;
 	aplicar_direcao(Vector2.ZERO);
 	Input.action_release("attack_1");
 	Input.action_release("sacred_spell");
@@ -214,6 +314,13 @@ func desenhar_luta(player):
 	if player != null:
 		desenhar_recarga(centro_ritual(), RITUAL_RAIO, icone_especial, player.ritual_cooldown, player.ritual_interval, Color(0.2, 0.35, 0.75, 0.7));
 		desenhar_recarga(centro_habilidade(), HABILIDADE_RAIO, icone_habilidade, player.habilidade_cooldown, player.personagem.recarga_habilidade, Color(0.6, 0.42, 0.12, 0.7));
+	#Dedo mirando: bolinha onde está o dedo, ligada ao botão
+	if dedo_ataque != -1 and mirando_ataque:
+		desenhar_dedo_mirando(ca, ponta_ataque);
+	if mirando_area and dedo_ritual != -1 and mira_no_especial():
+		desenhar_dedo_mirando(centro_ritual(), ponta_area);
+	if mirando_area and dedo_habilidade != -1 and mira_na_habilidade():
+		desenhar_dedo_mirando(centro_habilidade(), ponta_area);
 
 func desenhar_esquiva(player):
 	#Botão da esquiva com a recarga em volta
